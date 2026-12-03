@@ -63,6 +63,26 @@ carries the new version, updated together in one commit:
   Marketplace → Add from link", `/local/community/` resources) and the **Buy Me a Coffee**
   link; the public description must not mention the author's city.
 
+## User guide (`docs/`) — keep it up to date in the same PR
+`docs/content/*.md` is the user guide served by GitHub Pages at https://juju35.github.io/ha-notify-hub/, linked from the
+top of the README. The README is the full reference; the guide is the short path for a new user.
+- **Every PR that changes what a user sees or does updates the guide too**, in the same PR: a priority rule, default,
+  action, field, panel tab or setting, source option, capture option, card option, sensor or install step. Check each
+  page: getting started, priorities and rules, sending, sources, panel, my notifications, card, words used,
+  troubleshooting. A change with nothing to say there (internal refactor, CI) leaves it alone.
+- Same facts as the README and the code: defaults from `const.py` (`DEFAULT_*`), labels from
+  `src/notify-hub-panel/i18n/en.js`, never invented.
+- Built with Astro (`cd docs && npm ci && npm run build`, into `docs/dist/`, not committed), with the layout shared by
+  every ha-* user guide (`docs/src/`, shared: change only `docs/guide.config.mjs` and `docs/content/` here; see
+  `docs/README.md` for the front matter and the Markdown it understands).
+- Each page opens with `> [!SUMMARY]` (in short), each feature gets a `> [!EXAMPLE]`; callouts `> [!TIP]` /
+  `> [!NOTE]` / `> [!WARNING]`; captures `![alt](shot:<name>|<width>)` (the `-dark` twin switched with the theme),
+  only captures the README already shows. English only, short steps, no option reference tables beyond the essentials
+  (link to the README instead). Glossary then troubleshooting stay last.
+- A guide-only change is `docs:`, no bump. **Deployment is automatic**: `pages.yml` deploys at each merge on `main`
+  that touches `docs/`, and the `guide` job of `release.yml` calls it after each published release
+  (Settings → Pages → Source: GitHub Actions).
+
 ## Supported integrations
 This is a **standalone integration** (its own integration, with its own card) — it talks to its device/service directly, not on top of other Home Assistant integrations — so it has **no** `## Supported integrations` section (that section is only for cards/integrations that sit on top of others). If it does build on external integrations, add the section (title verbatim).
 
