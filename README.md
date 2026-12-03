@@ -1,5 +1,6 @@
 # ha-notify-hub
 
+<!-- ha-marketplace:exclude-start -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![HACS Validation](https://github.com/juju35/ha-notify-hub/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-notify-hub/actions/workflows/hacs.yml)
 [![Validate](https://github.com/juju35/ha-notify-hub/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-notify-hub/actions/workflows/validate.yml)
@@ -7,6 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/juju35/ha-notify-hub)](https://github.com/juju35/ha-notify-hub/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-notify-hub/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/custom_components/notify_hub/brand/icon.png" alt="Notify Hub" width="120">
@@ -52,6 +54,7 @@ Home Assistant integration that puts **one hub in front of all your notification
 - Home Assistant 2024.12 or later
 - The [Companion app](https://companion.home-assistant.io) on the phones, each linked to a `person`
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Via the Marketplace (recommended)
@@ -76,6 +79,7 @@ If your dashboards are in YAML mode, the card is loaded on every page without go
 ### Manual
 
 Copy `custom_components/notify_hub/` to `/config/custom_components/notify_hub/`, then restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
