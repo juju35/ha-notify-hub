@@ -14,6 +14,10 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/custom_components/notify_hub/brand/icon.png" alt="Notify Hub" width="120">
 </p>
 
+<p align="center"><a href="https://juju35.github.io/ha-notify-hub/"><img src="https://img.shields.io/badge/%F0%9F%93%96%20User%20manual-start%20here-2E7D32?style=for-the-badge" alt="User manual — start here" height="36"></a></p>
+
+<p align="center"><b>New to Notify Hub?</b> The <a href="https://juju35.github.io/ha-notify-hub/">user manual</a> walks you through it: <a href="https://juju35.github.io/ha-notify-hub/getting-started.html">getting started</a> · <a href="https://juju35.github.io/ha-notify-hub/priorities.html">priorities</a> · <a href="https://juju35.github.io/ha-notify-hub/sending.html">sending</a> · <a href="https://juju35.github.io/ha-notify-hub/sources.html">sources</a> · <a href="https://juju35.github.io/ha-notify-hub/troubleshooting.html">troubleshooting</a></p>
+
 Home Assistant integration that puts **one hub in front of all your notifications**: your automations call `notify_hub.send` with a priority, and the hub decides who gets it, on which phone, and when — quiet hours, duplicates dropped, low-priority messages grouped in a digest, critical ones escalated until someone acknowledges them. A sidebar **panel** shows the journal and sets the rules; a Lovelace **card** shows what happened today.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-notify-hub&category=integration)
