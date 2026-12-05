@@ -32,7 +32,30 @@ export var nhxRowSub = (e, t, when) => {
   return bits.join(' · ');
 };
 
-export var nhxThumb = (e) => (e.image ? `<img class="thumb" src="${nhpEsc(e.image)}" alt="" loading="lazy">` : '');
+// A Home Assistant image (a snapshot, a camera's picture) needs a signed path in an <img>: asked once (auth/sign_path),
+// kept, and the page drawn again when it comes.
+export var nhxSigned = (panel, url) => {
+  if (!String(url).startsWith('/api/')) return url;
+  panel._signed = panel._signed || new Map();
+  var got = panel._signed.get(url);
+  if (got === undefined && panel._hass?.callWS) {
+    panel._signed.set(url, '');
+    panel._hass
+      .callWS({ type: 'auth/sign_path', path: url, expires: 86400 })
+      .then((r) => {
+        panel._signed.set(url, r.path);
+        panel._render();
+      })
+      .catch(() => {});
+  }
+  return got || '';
+};
+
+export var nhxThumb = (panel, e) => {
+  if (!e.image) return '';
+  var src = nhxSigned(panel, e.image);
+  return src ? `<img class="thumb" src="${nhpEsc(src)}" alt="" loading="lazy">` : '<span class="thumb"></span>';
+};
 
 // The Statistics tab: the period, four tiles, the notifications per day, the priorities, and the sources with their
 // share — a noisy one gets a "Send to the digest" button.
@@ -87,13 +110,13 @@ export var nhxStats = (panel, s, t, dark) => {
 };
 
 // "My notifications": what the person received, newest first, unread ones marked.
-export var nhxInbox = (m, t, when) => {
+export var nhxInbox = (panel, m, t, when) => {
   var inbox = m.inbox || { items: [], unread: 0 };
   var list = inbox.items.length
     ? inbox.items
         .map((e) => {
           var tone = { critical: 'bad', alert: 'warn', info: 'info', digest: 'idle' }[e.priority] || 'ok';
-          return `<div class="irow${e.unread ? ' unread' : ''}"><span class="udot"></span>${nhxThumb(e)}<span class="txt"><span class="nm">${nhpEsc(e.title || e.message)}</span><span class="sub">${nhpEsc([e.title ? e.message : '', e.source, when(e.time)].filter(Boolean).join(' · '))}</span></span><span class="tag t-${tone}">${nhpEsc(t[`pn_${e.priority}`] || e.priority)}</span></div>`;
+          return `<div class="irow${e.unread ? ' unread' : ''}"><span class="udot"></span>${nhxThumb(panel, e)}<span class="txt"><span class="nm">${nhpEsc(e.title || e.message)}</span><span class="sub">${nhpEsc([e.title ? e.message : '', e.source, when(e.time)].filter(Boolean).join(' · '))}</span></span><span class="tag t-${tone}">${nhpEsc(t[`pn_${e.priority}`] || e.priority)}</span></div>`;
         })
         .join('')
     : `<div class="empty">${nhpEsc(t.inbox_empty)}</div>`;

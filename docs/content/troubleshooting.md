@@ -36,7 +36,7 @@ Clearing and the **Acknowledge** button need the Companion app. Another notify s
 
 ## No image in the notification
 
-`camera` snapshots are saved in Home Assistant's `www/notify_hub/` folder: the phone must reach your Home Assistant to load them. If the snapshot fails, the camera's live picture is used instead.
+`camera` snapshots are served by your Home Assistant to signed-in users: the phone must reach your Home Assistant (and its Companion app be signed in) to load them. If the snapshot fails, the camera's live picture is used instead.
 
 ## Nothing is said on the speakers
 

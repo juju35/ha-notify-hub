@@ -199,6 +199,23 @@ export class NotifyHubCard extends HTMLElement {
     this._render();
   }
 
+  // A snapshot or a camera picture of Home Assistant needs a signed path in an <img> (auth/sign_path), asked once.
+  _signedSrc(url) {
+    if (!String(url).startsWith('/api/')) return url;
+    this._paths = this._paths || {};
+    if (!(url in this._paths)) {
+      this._paths[url] = '';
+      this._hass
+        ?.callWS?.({ type: 'auth/sign_path', path: url, expires: 86400 })
+        .then((res) => {
+          this._paths[url] = res.path;
+          this._render();
+        })
+        .catch(() => {});
+    }
+    return this._paths[url];
+  }
+
   _rows(t, rows, sources) {
     return rows.length
       ? rows
@@ -211,7 +228,8 @@ export class NotifyHubCard extends HTMLElement {
             var id = nhEsc(e.id);
             var btns = e.status === 'pending' ? `<button class="btn" type="button" data-ack="${id}">${nhEsc(t.ack)}</button><button class="btn" type="button" data-snooze="${id}">${nhEsc(t.later)}</button>` : '';
             var mark = e.unread === undefined ? `<span class="dot">${nhIcon(tn)}</span>` : `<span class="dot${e.unread ? ' unread' : ''}">${nhIcon(tn)}</span>`;
-            var img = e.image ? `<img class="thumb" src="${nhEsc(e.image)}" alt="" loading="lazy">` : '';
+            var src = e.image ? this._signedSrc(e.image) : '';
+            var img = !e.image ? '' : src ? `<img class="thumb" src="${nhEsc(src)}" alt="" loading="lazy">` : '<span class="thumb"></span>';
             return `<div class="row r-${tn}" data-key="${id}">${mark}${img}<span class="txt"><span class="nm">${nhEsc(name)}</span><span class="sub">${nhSource(look, this._night())}${nhEsc(sub)}</span></span>${who && !btns ? `<span class="chip">${nhEsc(who)}</span>` : ''}${btns}</div>`;
           })
           .join('')

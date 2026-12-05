@@ -6,7 +6,7 @@
 - buttons given to `send` (`actions`): `title` and `action` (an action such as `script.open_gate`, with its `data`) or
   `uri` (a link opened on the phone); pressed on a phone or in the panel, the action runs, the answer is kept in the
   journal, the notification is cleared everywhere (a critical one acknowledged);
-- an image (`image`, a URL) or a camera snapshot taken when it is sent (`camera`, saved in www/notify_hub/);
+- an image (`image`, a URL) or a camera snapshot taken when it is sent (`camera`, kept privately: images.py);
 - `tag`: a new notification with the same tag replaces the previous one on the phones and in the journal;
 - `resolve_when` (`{entity_id, state}`): once the entity is in that state, the notification is resolved — cleared
   from the phones, no more escalation, out of the digest — and not sent at all when it already is;
@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import contextlib
 import logging
-import os
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -65,6 +64,7 @@ from .const import (
     STATUS_RESOLVED,
     STATUS_SNOOZED,
 )
+from .images import camera_picture, image_path, image_url, is_snapshot
 from .strings import text
 
 if TYPE_CHECKING:
@@ -72,7 +72,6 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-IMAGE_DIR = "notify_hub"  # under www/: served as /local/notify_hub/
 # The statuses that count in a burst (what actually went, or would have gone, out).
 _COUNTED = {STATUS_DELIVERED, STATUS_PENDING, STATUS_HELD, STATUS_GROUPED, STATUS_ACKNOWLEDGED, STATUS_SNOOZED}
 # A resolve_when condition is followed this long; older notifications are left as they are.
@@ -218,36 +217,34 @@ class HubFeatures:
     # ── Images ──────────────────────────────────────────────────────────────
 
     async def async_image(self: NotifyHub, entry_id: str, image: str | None, camera: str | None) -> str | None:
-        """The image to show: a snapshot of the camera taken now (www/notify_hub/<id>.jpg, served as /local/…), the
-        camera's live picture when the snapshot fails, else the image given."""
+        """The image to show: a snapshot of the camera taken now (kept privately, see images.py), the camera's live
+        picture when the snapshot fails, else the image given."""
         if not camera:
             return image
-        folder = self.hass.config.path("www", IMAGE_DIR)
-        path = os.path.join(folder, f"{entry_id}.jpg")
         try:
-            await self.hass.async_add_executor_job(lambda: os.makedirs(folder, exist_ok=True))
-            await self.hass.services.async_call(
-                "camera", "snapshot", {"entity_id": camera, "filename": path}, blocking=True
-            )
-        except Exception:  # noqa: BLE001 — no camera, or www not allowed: the live picture instead
+            picture = await camera_picture(self.hass, camera)
+            path = image_path(self.hass, entry_id)
+
+            def write() -> None:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(picture)
+
+            await self.hass.async_add_executor_job(write)
+        except Exception:  # noqa: BLE001 — no camera, no picture: the live picture instead
             _LOGGER.debug("Notify Hub: no snapshot of %s, its live picture instead", camera)
             return f"/api/camera_proxy/{camera}"
-        return f"/local/{IMAGE_DIR}/{entry_id}.jpg"
+        return image_url(entry_id)
 
     def forget_images(self: NotifyHub, entries: list[dict[str, Any]]) -> None:
         """Delete the snapshots of the notifications leaving the journal."""
-        paths = [
-            self.hass.config.path("www", IMAGE_DIR, f"{e['id']}.jpg")
-            for e in entries
-            if str(e.get("image") or "").startswith(f"/local/{IMAGE_DIR}/")
-        ]
+        paths = [image_path(self.hass, e["id"]) for e in entries if is_snapshot(e.get("image"))]
         if not paths:
             return
 
         def remove() -> None:
             for path in paths:
                 with contextlib.suppress(OSError):
-                    os.remove(path)
+                    path.unlink()
 
         self.hass.async_add_executor_job(remove)
 

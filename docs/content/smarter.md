@@ -38,8 +38,8 @@ data:
 
 `camera: camera.front_door` takes a snapshot when the notification is sent and shows it in the notification, the journal and the card. Or give any picture with `image:`.
 
-> [!WARNING]
-> Snapshots are saved under `/local/`, which anyone who knows the address can open without signing in. Leave `camera` out for cameras whose pictures must stay private.
+> [!NOTE]
+> Snapshots stay private: only people signed in to your Home Assistant (and its Companion apps) can open them. They are deleted with the notification when the journal forgets it.
 
 > [!EXAMPLE]
 > The doorbell notification shows who is at the door, as it was when they rang.

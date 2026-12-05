@@ -4,12 +4,15 @@ in steps, languages, events, statistics, inbox, away mode switch and device trig
 from __future__ import annotations
 
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import device_registry as dr
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
 
@@ -130,14 +133,36 @@ async def test_tag_replaces(hass: HomeAssistant, sent) -> None:
     assert to(sent, ANNE)[0]["data"]["tag"] == "wash"
 
 
-async def test_camera_snapshot(hass: HomeAssistant, sent) -> None:
+async def test_camera_snapshot(hass: HomeAssistant, sent, hass_client, hass_client_no_auth) -> None:
+    people(hass)
+    assert await async_setup_component(hass, "http", {})
+    await setup_hub(hass)
+    with patch("custom_components.notify_hub.features.camera_picture", return_value=b"jpeg-bytes") as get:
+        await send(hass, message="Ring", camera="camera.door")
+    entry = hub_of(hass).journal[0]
+    assert get.call_args.args[1] == "camera.door"
+    assert entry["image"] == f"/api/notify_hub/image/{entry['id']}.jpg"
+    assert to(sent, ANNE)[0]["data"]["image"] == entry["image"]
+    # Not under www/: served to signed-in users only.
+    assert not Path(hass.config.path("www")).exists() or not any(Path(hass.config.path("www")).rglob("*.jpg"))
+    client = await hass_client()
+    response = await client.get(entry["image"])
+    assert response.status == 200 and await response.read() == b"jpeg-bytes"
+    assert (await client.get("/api/notify_hub/image/../secrets.yaml")).status == 404
+    anonymous = await hass_client_no_auth()
+    assert (await anonymous.get(entry["image"])).status == 401
+    # Gone with its journal entry.
+    hub_of(hass).forget_images([entry])
+    await hass.async_block_till_done()
+    assert (await client.get(entry["image"])).status == 404
+
+
+async def test_camera_without_picture(hass: HomeAssistant, sent) -> None:
     people(hass)
     await setup_hub(hass)
-    shots = record(hass, "camera", "snapshot")
-    await send(hass, message="Ring", camera="camera.door")
-    entry = hub_of(hass).journal[0]
-    assert shots[0]["entity_id"] == "camera.door" and entry["image"] == f"/local/notify_hub/{entry['id']}.jpg"
-    assert to(sent, ANNE)[0]["data"]["image"] == entry["image"]
+    with patch("custom_components.notify_hub.features.camera_picture", side_effect=RuntimeError):
+        await send(hass, message="Ring", camera="camera.door")
+    assert hub_of(hass).journal[0]["image"] == "/api/camera_proxy/camera.door"
 
 
 async def test_bursts_are_summed_up(hass: HomeAssistant, sent, freezer) -> None:

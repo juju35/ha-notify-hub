@@ -537,7 +537,7 @@ export class NotifyHubPanel extends HTMLElement {
               : '<span class="cell">—</span>';
             return `<div class="row r-${tone}">
               <span class="dot">${nhpIcon(tone)}</span>
-              <span class="txt${e.image ? ' withimg' : ''}">${nhxThumb(e)}<span class="nm">${nhpEsc(e.title || e.message)}</span><span class="sub">${nhpEsc(e.title ? e.message : '')}</span>${extra ? `<span class="extra">${nhpEsc(extra)}</span>` : ''}</span>
+              <span class="txt${e.image ? ' withimg' : ''}">${nhxThumb(this, e)}<span class="nm">${nhpEsc(e.title || e.message)}</span><span class="sub">${nhpEsc(e.title ? e.message : '')}</span>${extra ? `<span class="extra">${nhpEsc(extra)}</span>` : ''}</span>
               ${source}
               <span class="cell">${nhpEsc((e.people || []).join(', ') || '—')}</span>
               <span class="cell time">${nhpEsc(when(e.time))}</span>
@@ -617,7 +617,7 @@ export class NotifyHubPanel extends HTMLElement {
     return `<div class="cols"><section class="col"><h2>${nhpEsc(t.mine_priorities)}</h2><div class="card"><div class="picker col1 bare">${levels}</div>
         <p class="muted wrapline">${nhpEsc(nhpFill(t.mine_help, { name: m.person.name }))}</p>${excluded}</div></section>
       <section class="col"><h2>${nhpEsc(t.mine_sources)}</h2><div class="card"><div class="picker bare">${sources}</div></div></section></div>
-      ${nhxInbox(m, t, (iso) => this._when(iso))}`;
+      ${nhxInbox(this, m, t, (iso) => this._when(iso))}`;
   }
 
   _entityName(id) {

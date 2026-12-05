@@ -41,6 +41,7 @@ from .const import (
     SERVICE_SNOOZE,
 )
 from .hub import NotifyHub
+from .images import NotifyHubImageView
 from .notify import async_register_notify_service, async_remove_notify_service
 from .panel import async_register_panel, async_remove_card, async_unregister_panel
 from .websocket import async_register_websocket
@@ -175,6 +176,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN, SERVICE_RESOLVE, resolve, RESOLVE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     async_register_websocket(hass)
+    if getattr(hass, "http", None) is not None:  # no web server (tests): no snapshots to serve
+        hass.http.register_view(NotifyHubImageView(hass))
     return True
 
 

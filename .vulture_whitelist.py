@@ -25,3 +25,4 @@ async_get_trigger_capabilities  # unused function (custom_components/notify_hub/
 _.is_on  # unused property (custom_components/notify_hub/switch.py)
 _.async_turn_on  # unused method (custom_components/notify_hub/switch.py)
 _.async_turn_off  # unused method (custom_components/notify_hub/switch.py)
+_.requires_auth  # unused variable (custom_components/notify_hub/images.py)
