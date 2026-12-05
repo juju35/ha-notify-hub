@@ -296,7 +296,6 @@ async def test_services_snooze_and_resolve(hass: HomeAssistant, sent) -> None:
 async def test_away_mode_switch(hass: HomeAssistant, sent) -> None:
     people(hass)
     entry = await setup_hub(hass)
-    print(hass.states.async_entity_ids("switch"))
     await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.notify_hub_away_mode"}, blocking=True)
     assert entry.options["away_mode"] is True
     assert hass.states.get("switch.notify_hub_away_mode").state == "on"
@@ -305,6 +304,6 @@ async def test_away_mode_switch(hass: HomeAssistant, sent) -> None:
 async def test_device_triggers(hass: HomeAssistant, sent) -> None:
     people(hass)
     entry = await setup_hub(hass)
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0]
     triggers = await device_trigger.async_get_triggers(hass, device.id)
     assert {t["type"] for t in triggers} == {"acknowledged", "snoozed", "resolved", "escalated", "action"}
