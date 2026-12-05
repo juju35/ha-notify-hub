@@ -3,6 +3,7 @@ in steps, languages, events, statistics, inbox, away mode switch and device trig
 
 from __future__ import annotations
 
+import os
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -401,3 +402,31 @@ async def test_resolved_after_sending_still_counts_as_sent(hass: HomeAssistant, 
     await hass.async_block_till_done()
     assert hub_of(hass).journal[0]["status"] == "resolved"
     assert hass.states.get("sensor.notify_hub_sent_today").state == "1"
+
+
+async def test_orphan_snapshots_are_swept(hass: HomeAssistant, sent) -> None:
+    people(hass)
+    entry = await setup_hub(hass)
+    hub = hub_of(hass)
+    with patch("custom_components.notify_hub.features.camera_picture", return_value=b"jpeg"):
+        await send(hass, message="Ring", camera="camera.door")
+    kept = hub.journal[0]["id"]
+    folder = Path(hass.config.path(".storage", "notify_hub_images"))
+    old, fresh = folder / "aaaaaaaaaaaa.jpg", folder / "bbbbbbbbbbbb.jpg"
+
+    def make() -> None:
+        old.write_bytes(b"x")
+        fresh.write_bytes(b"x")
+        os.utime(old, (0, 0))
+        os.utime(folder / f"{kept}.jpg", (0, 0))
+
+    await hass.async_add_executor_job(make)
+    hub.sweep_images()
+    await hass.async_block_till_done()
+    names = await hass.async_add_executor_job(lambda: sorted(p.stem for p in folder.glob("*.jpg")))
+    # The orphan gone; the snapshot of the journal and the one just taken kept.
+    assert names == sorted(["bbbbbbbbbbbb", kept])
+    # The integration removed: the folder goes with it.
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert not await hass.async_add_executor_job(folder.exists)

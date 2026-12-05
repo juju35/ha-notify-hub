@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.1 - 2026-12-06
+
+### Fixes
+- Camera snapshots no journal entry points to any more (a notification lost before it was saved, a send that failed after its snapshot) are deleted at startup and every 6 hours, once older than an hour; removing the integration deletes its snapshots folder.
+
 ## 0.13.0 - 2026-12-05
 
 ### Features

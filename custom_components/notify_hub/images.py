@@ -5,6 +5,7 @@ sign their requests to Home Assistant by themselves; the panel and the card ask 
 from __future__ import annotations
 
 import re
+import shutil
 from http import HTTPStatus
 from pathlib import Path
 
@@ -26,8 +27,18 @@ async def camera_picture(hass: HomeAssistant, entity_id: str) -> bytes:
     return (await async_get_image(hass, entity_id)).content
 
 
+def image_folder(hass: HomeAssistant) -> Path:
+    return Path(hass.config.path(".storage", IMAGE_FOLDER))
+
+
 def image_path(hass: HomeAssistant, entry_id: str) -> Path:
-    return Path(hass.config.path(".storage", IMAGE_FOLDER, f"{entry_id}.jpg"))
+    return image_folder(hass) / f"{entry_id}.jpg"
+
+
+async def async_remove_images(hass: HomeAssistant) -> None:
+    """The integration removed: its snapshots go with it."""
+    folder = image_folder(hass)
+    await hass.async_add_executor_job(lambda: shutil.rmtree(folder, ignore_errors=True))
 
 
 def image_url(entry_id: str) -> str:

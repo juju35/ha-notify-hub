@@ -145,7 +145,7 @@ data:
 ```
 
 - **Buttons**: a critical notification shows *Acknowledge* first, then your buttons, then *Later* while there is room (three in all). Pressed, the action runs with the user who pressed it, the notification is cleared everywhere (a critical one acknowledged) and the journal keeps the answer; a `notify_hub_action` event is fired.
-- **Snapshots** are kept in `.storage/notify_hub_images/` — not under `www/` — and served at `/api/notify_hub/image/<id>.jpg` to signed-in users only (the Companion apps sign their requests themselves); they are deleted with their journal entry. When the snapshot fails, the camera's live picture is used.
+- **Snapshots** are kept in `.storage/notify_hub_images/` — not under `www/` — and served at `/api/notify_hub/image/<id>.jpg` to signed-in users only (the Companion apps sign their requests themselves); they are deleted with their journal entry, the ones left behind (a notification lost before it was saved) at startup and every 6 hours, and the whole folder when the integration is removed. When the snapshot fails, the camera's live picture is used.
 - **Who may add buttons that run an action**: automations, scripts and administrators; a call made by a user who is not an administrator is refused (links, `uri`, are allowed to anyone).
 - **Voice**: a notification sent to some `people` only is not said aloud, unless `speak: true`.
 - The extras are also read from `data` of `notify.notify_hub`.
