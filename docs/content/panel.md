@@ -1,18 +1,18 @@
 ---
 title: The panel
-order: 6
+order: 7
 icon: mdiViewDashboardOutline
 subtitle: A tour of the Notify Hub page in the sidebar, tab by tab.
 ---
 
 > [!SUMMARY]
-> The **Journal** shows every notification and what happened to it. The other tabs set who gets what: **Routing** (people and phones), **Rules**, **Sources** and **Settings**. Every user also has **My notifications**.
+> The **Journal** shows every notification and what happened to it. The other tabs set who gets what: **Routing** (people and phones), **Rules**, **Sources** and **Settings**; **Statistics** shows what was sent and which source is too noisy. Every user also has **My notifications**.
 
 The panel is for administrators; other users only see [My notifications](my-notifications.md). A red badge on the sidebar entry shows while a critical notification waits for an acknowledgement.
 
 ## Journal
 
-Every notification of the last days: its message, source, people, time and status — sent, held, in the digest, duplicate, waiting for an acknowledgement… Filter by status or source, and acknowledge from here.
+Every notification of the last days: its message, source, people, time and status — sent, held, in the digest, duplicate, snoozed, resolved, waiting for an acknowledgement… Filter by status or source. From here, **Acknowledge** or put **Later** a critical one, and press the buttons a notification carries.
 
 ![Journal](shot:panel-journal|700)
 
@@ -21,7 +21,9 @@ Every notification of the last days: its message, source, people, time and statu
 
 ## Routing
 
-Each person with their phones (found automatically, or set by hand), their presence and what they turned off. Tick **Do not notify this person** for an account that should never receive anything.
+Each person with their phones (found automatically, or set by hand), their presence and what they turned off. Their **Channels** editor also sets their **language**, a **do not disturb** entity and **their own quiet hours**. Tick **Do not notify this person** for an account that should never receive anything.
+
+The right column shows the escalation (its steps and who is on call, when set) and the **voice announcements**: the speakers (green when their room is occupied now), the voice engine and the priorities said aloud.
 
 ![Routing](shot:panel-routing|700)
 
@@ -30,7 +32,7 @@ Each person with their phones (found automatically, or set by hand), their prese
 
 ## Rules
 
-What each priority does, the quiet hours, the duplicate delay, the digest times and the away mode. See [Priorities and rules](priorities.md).
+What each priority does, the quiet hours, the duplicate delay, the digest times and the away mode. See [Priorities and rules](priorities.md). Below, **Reminders and bursts**: the delay of the **Later** button, whether alerts get it too, and the burst threshold.
 
 ![Rules](shot:panel-rules|700)
 
@@ -39,6 +41,15 @@ What each priority does, the quiet hours, the duplicate delay, the digest times 
 The integrations and automations that send notifications, how many in 7 days, and their customisation. See [Sources](sources.md).
 
 ![Sources](shot:panel-sources|700)
+
+## Statistics
+
+The last 7 or 30 days: how many notifications, how many critical ones and how fast they were acknowledged, the notifications per day and per priority, and each source's share. A noisy source — 3 alerts and infos a day or more on average — gets a **Send to the digest** button: one click and its messages arrive grouped.
+
+![Statistics](shot:panel-stats|700)
+
+> [!EXAMPLE]
+> The Statistics tab shows *Doors* sent 41 notifications this week, mostly the back door bouncing. **Send to the digest**: they now arrive twice a day, in one message.
 
 ## Settings
 

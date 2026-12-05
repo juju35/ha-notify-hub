@@ -17,7 +17,8 @@
         "description": "Wählen Sie, was geändert werden soll.",
         "menu_options": {
           "rules": "Regeln: Ruhezeiten, Duplikate, Zusammenfassungen, Eskalation",
-          "sources": "Quellen: Regeln pro Integration, erfasste Benachrichtigungen"
+          "sources": "Quellen: Regeln pro Integration, erfasste Benachrichtigungen",
+          "extras": "Extras: Erinnerungen, Häufungen, Sprache, Eskalation in Stufen"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Jede erfasste Benachrichtigung wartet so lange und wird nur gesendet, wenn sie noch besteht (0: sofort gesendet).",
           "capture_rules": "Eine Liste von Regeln, die erste passende gilt: kind (repair oder persistent), domain, id (mit * als Platzhalter, z. B. restart_required_*), dann action (send, ignore, journal, digest), delay_minutes und topic (gemeinsames Thema: gleicher Vorfall, einmal gesendet)."
         }
+      },
+      "extras": {
+        "title": "Extras",
+        "description": "Erinnerungen, Häufungen, Sprachansagen und Eskalation in Stufen. Auch in den Panel-Tabs Regeln und Einstellungen.",
+        "data": {
+          "snooze_minutes": "Später erinnern nach",
+          "snooze_alerts": "Erinnerungsknopf bei Warnungen",
+          "burst_count": "Häufungsschwelle",
+          "burst_minutes": "Häufungsfenster",
+          "tts_engine": "Sprachausgabe",
+          "tts_priorities": "Angesagte Prioritäten",
+          "speakers": "Lautsprecher",
+          "escalation_steps": "Eskalationsstufen",
+          "on_call_calendar": "Bereitschaftskalender"
+        },
+        "data_description": {
+          "burst_count": "Ab dieser Anzahl Benachrichtigungen einer Quelle im Fenster werden die nächsten als eine Zusammenfassung gesendet (0: aus).",
+          "speakers": "Eine Liste aus speaker (media_player.… oder assist_satellite.…) mit optionaler presence-Entität (Sensor des Raums): sagt an, wenn der Raum belegt ist, oder ohne presence, wenn jemand zu Hause ist.",
+          "escalation_steps": "Eine Liste von Stufen statt der Eskalation im Schritt Regeln: after (Minuten seit der vorigen Stufe), people, channels (Notify-Dienste), on_call (die im Bereitschaftskalender genannte Person).",
+          "on_call_calendar": "Der Titel des laufenden Termins nennt die Person in Bereitschaft."
+        }
       }
     },
     "error": {
       "invalid_sources": "Ungültige Regel: Felder, Priorität, Symbol (mdi:…) und Farbe (#rrggbb) prüfen.",
-      "invalid_capture_rules": "Ungültige Erfassungsregel: prüfen Sie kind, action, delay_minutes und topic."
+      "invalid_capture_rules": "Ungültige Erfassungsregel: prüfen Sie kind, action, delay_minutes und topic.",
+      "invalid_speakers": "Ungültige Lautsprecher: jeder Eintrag braucht einen speaker (media_player.… oder assist_satellite.…).",
+      "invalid_steps": "Ungültige Eskalationsstufen: jede Stufe braucht after (Minuten)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Zu bestätigende kritische"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Abwesenheitsmodus"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Daten",
           "description": "Zusätzliche Daten für die Notify-Dienste (Optionen der Mobile App)."
+        },
+        "actions": {
+          "name": "Knöpfe",
+          "description": "Bis zu 3 Knöpfe: ein Titel mit einer Aktion (z. B. script.open_gate) und ihren Daten, oder eine uri (ein Link)."
+        },
+        "image": {
+          "name": "Bild",
+          "description": "URL eines Bildes in der Benachrichtigung."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Kamera, deren beim Senden aufgenommener Schnappschuss in der Benachrichtigung erscheint."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Eine neue Benachrichtigung mit demselben Tag ersetzt die vorige."
+        },
+        "resolve_when": {
+          "name": "Auflösen wenn",
+          "description": "entity_id und state (Standard off): sobald erfüllt, wird die Benachrichtigung entfernt und nicht weiter eskaliert."
+        },
+        "speak": {
+          "name": "Ansagen",
+          "description": "Auf den Lautsprechern ansagen (Standard: nach Priorität)."
+        },
+        "translations": {
+          "name": "Übersetzungen",
+          "description": "Titel und Nachricht je Sprache (z. B. fr: title, message); jede Person erhält ihre."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Zusammenfassung senden",
       "description": "Sendet jetzt, was auf die Zusammenfassung wartet."
+    },
+    "snooze": {
+      "name": "Später erinnern",
+      "description": "Entfernt eine Benachrichtigung von den Telefonen und sendet sie später erneut.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "ID der Benachrichtigung."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Standard: die in den Optionen eingestellte Zeit."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Auflösen",
+      "description": "Markiert eine Benachrichtigung als gelöst: von den Telefonen entfernt, keine Eskalation, nicht in der Zusammenfassung.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "ID der Benachrichtigung (Standard: alle offenen mit Tag oder Bedingung)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub ist nicht geladen."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Benachrichtigung bestätigt",
+      "snoozed": "Benachrichtigung verschoben",
+      "resolved": "Benachrichtigung gelöst",
+      "escalated": "Benachrichtigung eskaliert",
+      "action": "Knopf einer Benachrichtigung gedrückt"
+    },
+    "extra_fields": {
+      "source": "Quelle",
+      "priority": "Priorität"
     }
   }
 }

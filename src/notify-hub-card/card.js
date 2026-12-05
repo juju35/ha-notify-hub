@@ -3,19 +3,23 @@
  * letters flying, night with the dark theme) with the state of the hub, the counts (sent today, waiting for the
  * digest, held by the quiet hours, critical to acknowledge) and the latest notifications, a critical one with its
  * Acknowledge button, each with its source (the integration's logo, or the icon and color set for it in the panel).
- * Reads the hub's "Critical to acknowledge" sensor (its `notify_hub` attribute).
+ * Reads the hub's "Critical to acknowledge" sensor (its `notify_hub` attribute). With `mine: true`, the notifications
+ * the person linked to the user received instead, the unread ones marked (the hub's notify_hub/mine command).
  * Served and added to the dashboard resources by the integration.
  * https://github.com/juju35/ha-notify-hub
  */
 import { pickerDefine } from "./card-picker.js";
 import { NH_CARD_I18N } from "./i18n/nh-card-i18n.js";
 
-export var NOTIFY_HUB_CARD_VERSION = '0.12.1';
+export var NOTIFY_HUB_CARD_VERSION = '0.13.0';
 
 
-export var NH_DEFAULTS = { rows: 4, illustration_theme: 'auto' };
+export var NH_DEFAULTS = { rows: 4, illustration_theme: 'auto', mine: false };
 // The tone of each status: the dot, the line under the message and the header.
 export var NH_TONES = {
+  snoozed: 'info',
+  resolved: 'ok',
+  burst: 'idle',
   delivered: 'ok',
   acknowledged: 'ok',
   pending: 'bad',
@@ -25,6 +29,7 @@ export var NH_TONES = {
   nobody: 'bad',
   failed: 'bad',
   muted: 'idle',
+  unsubscribed: 'idle',
 };
 export var NH_ICONS = {
   bell: 'M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21',
@@ -118,6 +123,7 @@ export class NotifyHubCard extends HTMLElement {
 
   setConfig(config) {
     this._config = Object.assign({}, NH_DEFAULTS, config || {});
+    if (this._hass && this._config.mine && !this._mine) this._loadMine();
     if (this._hass) this._render();
   }
 
@@ -134,6 +140,7 @@ export class NotifyHubCard extends HTMLElement {
     var sig = JSON.stringify([st?.state, st?.attributes, this._dark, this._lang, this._config]);
     if (sig === this._sig) return;
     this._sig = sig;
+    if (this._config?.mine) this._loadMine();
     this._render();
   }
 
@@ -182,6 +189,53 @@ export class NotifyHubCard extends HTMLElement {
     }
   }
 
+  // `mine: true`: the user's own inbox, fetched again at each change of the hub's sensor.
+  async _loadMine() {
+    try {
+      this._mine = await this._hass.callWS({ type: 'notify_hub/mine' });
+    } catch (_err) {
+      this._mine = null;
+    }
+    this._render();
+  }
+
+  // A snapshot or a camera picture of Home Assistant needs a signed path in an <img> (auth/sign_path), asked once.
+  _signedSrc(url) {
+    if (!String(url).startsWith('/api/')) return url;
+    this._paths = this._paths || {};
+    if (!(url in this._paths)) {
+      this._paths[url] = '';
+      this._hass
+        ?.callWS?.({ type: 'auth/sign_path', path: url, expires: 86400 })
+        .then((res) => {
+          this._paths[url] = res.path;
+          this._render();
+        })
+        .catch(() => {});
+    }
+    return this._paths[url];
+  }
+
+  _rows(t, rows, sources) {
+    return rows.length
+      ? rows
+          .map((e) => {
+            var tn = NH_TONES[e.status] || 'ok';
+            var name = e.title || e.message;
+            var sub = [t[`st_${e.status}`] || e.status, this._ago(e.time, t)].join(' · ');
+            var look = sources[e.source_key] || (e.source ? { name: e.source, domain: e.domain } : null);
+            var who = (e.people || []).join(', ');
+            var id = nhEsc(e.id);
+            var btns = e.status === 'pending' ? `<button class="btn" type="button" data-ack="${id}">${nhEsc(t.ack)}</button><button class="btn" type="button" data-snooze="${id}">${nhEsc(t.later)}</button>` : '';
+            var mark = e.unread === undefined ? `<span class="dot">${nhIcon(tn)}</span>` : `<span class="dot${e.unread ? ' unread' : ''}">${nhIcon(tn)}</span>`;
+            var src = e.image ? this._signedSrc(e.image) : '';
+            var img = !e.image ? '' : src ? `<img class="thumb" src="${nhEsc(src)}" alt="" loading="lazy">` : '<span class="thumb"></span>';
+            return `<div class="row r-${tn}" data-key="${id}">${mark}${img}<span class="txt"><span class="nm">${nhEsc(name)}</span><span class="sub">${nhSource(look, this._night())}${nhEsc(sub)}</span></span>${who && !btns ? `<span class="chip">${nhEsc(who)}</span>` : ''}${btns}</div>`;
+          })
+          .join('')
+      : `<div class="empty">${nhEsc(t.nothing)}</div>`;
+  }
+
   _render() {
     if (!this._config || !this._hass) return;
     if (!this.shadowRoot) {
@@ -198,9 +252,20 @@ export class NotifyHubCard extends HTMLElement {
     var tone = 'ok';
     var subtitle = '';
     var pill = '';
+    var limit = Math.max(1, Number(this._config.rows) || 4);
     if (!a?.notify_hub) {
       tone = 'idle';
       body = `<div class="empty">${nhEsc(t.not_found)}</div>`;
+    } else if (this._config.mine) {
+      // The user's own inbox: who they are in the subtitle, the unread count in the pill.
+      var m = this._mine;
+      var inbox = m?.inbox || { items: [], unread: 0 };
+      var pendingMine = Number(a.counts?.pending) || 0;
+      tone = pendingMine ? 'bad' : inbox.unread ? 'ok' : 'idle';
+      subtitle = m?.person?.name || '';
+      pill = inbox.unread ? nhFill(t.unread_n, { n: inbox.unread }) : t.all_read;
+      var items = inbox.items.slice(0, limit).map((e) => Object.assign({}, e, { people: [] }));
+      body = !m ? `<div class="empty">…</div>` : !m.person ? `<div class="empty">${nhEsc(t.no_person)}</div>` : `<div class="list">${this._rows(t, items, {})}</div>`;
     } else {
       var counts = a.counts || {};
       var pending = Number(counts.pending) || 0;
@@ -216,20 +281,7 @@ export class NotifyHubCard extends HTMLElement {
       ]
         .map(([k, v, cls]) => `<div class="tile${cls ? ` t-${cls}` : ''}" data-key="${k}"><span class="n">${nhEsc(v ?? 0)}</span><span class="k">${nhEsc(t[k])}</span>${cls ? '<span class="badge"></span>' : ''}</div>`)
         .join('');
-      var rows = (a.recent || []).slice(0, Math.max(1, Number(this._config.rows) || 4));
-      var list = rows.length
-        ? rows
-            .map((e) => {
-              var tn = NH_TONES[e.status] || 'ok';
-              var name = e.title || e.message;
-              var sub = [t[`st_${e.status}`] || e.status, this._ago(e.time, t)].join(' · ');
-              var look = (a.sources || {})[e.source_key] || (e.source ? { name: e.source, domain: e.domain } : null);
-              var who = (e.people || []).join(', ');
-              var ack = e.status === 'pending' ? `<button class="btn" type="button" data-ack="${nhEsc(e.id)}">${nhEsc(t.ack)}</button>` : '';
-              return `<div class="row r-${tn}" data-key="${nhEsc(e.id)}"><span class="dot">${nhIcon(tn)}</span><span class="txt"><span class="nm">${nhEsc(name)}</span><span class="sub">${nhSource(look, this._night())}${nhEsc(sub)}</span></span>${who ? `<span class="chip">${nhEsc(who)}</span>` : ''}${ack}</div>`;
-            })
-            .join('')
-        : `<div class="empty">${nhEsc(t.nothing)}</div>`;
+      var list = this._rows(t, (a.recent || []).slice(0, limit), a.sources || {});
       body = `<div class="tiles">${tiles}</div><div class="list">${list}</div>`;
     }
     var title = this._config.title || t.title;
@@ -267,11 +319,12 @@ export class NotifyHubCard extends HTMLElement {
   }
 
   async _click(ev) {
-    var btn = ev.composedPath().find((n) => n?.dataset?.ack);
+    var btn = ev.composedPath().find((n) => n?.dataset?.ack || n?.dataset?.snooze);
     if (!btn) return;
     btn.disabled = true;
     try {
-      await this._hass.callService('notify_hub', 'acknowledge', { id: btn.dataset.ack });
+      if (btn.dataset.ack) await this._hass.callService('notify_hub', 'acknowledge', { id: btn.dataset.ack });
+      else await this._hass.callService('notify_hub', 'snooze', { id: btn.dataset.snooze });
     } catch (_err) {
       btn.disabled = false;
     }
@@ -352,6 +405,9 @@ export class NotifyHubCard extends HTMLElement {
       .btn:focus-visible { outline: 2px solid var(--nh-accent); outline-offset: 2px; }
       .btn[disabled] { opacity: .5; cursor: default; }
       .empty { padding: 10px 2px; font-size: 13px; color: var(--secondary-text-color); }
+      .row .btn + .btn { margin-left: -4px; }
+      .thumb { flex: none; width: 40px; height: 30px; border-radius: 6px; object-fit: cover; background: var(--secondary-background-color, rgba(127,127,127,.1)); }
+      .dot.unread { position: relative; } .dot.unread::after { content: ''; position: absolute; right: -1px; top: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--nh-accent); box-shadow: 0 0 0 2px var(--card-background-color, #fff); }
       @container (max-width: 308px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     `;
   }
@@ -392,6 +448,7 @@ export class NotifyHubCardEditor extends HTMLElement {
     this._form.schema = [
       { name: 'entity', selector: { entity: { domain: 'sensor', integration: 'notify_hub' } } },
       { name: 'title', selector: { text: {} } },
+      { name: 'mine', selector: { boolean: {} } },
       { name: 'rows', selector: { number: { min: 1, max: 8, mode: 'box' } } },
       {
         name: 'illustration_theme',

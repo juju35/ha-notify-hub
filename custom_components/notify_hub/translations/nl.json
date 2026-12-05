@@ -17,7 +17,8 @@
         "description": "Kies wat u wilt wijzigen.",
         "menu_options": {
           "rules": "Regels: stille uren, dubbele, overzichten, escalatie",
-          "sources": "Bronnen: regels per integratie, opgevangen meldingen"
+          "sources": "Bronnen: regels per integratie, opgevangen meldingen",
+          "extras": "Extra's: herinneringen, pieken, spraak, escalatie in stappen"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Elke opgevangen melding wacht zo lang en wordt alleen verzonden als ze er nog is (0: meteen verzonden).",
           "capture_rules": "Een lijst regels, de eerste die past wint: kind (repair of persistent), domain, id (met * als jokerteken, bv. restart_required_*), dan action (send, ignore, journal, digest), delay_minutes en topic (gedeeld onderwerp: zelfde incident, één keer verzonden)."
         }
+      },
+      "extras": {
+        "title": "Extra's",
+        "description": "Herinneringen, pieken, gesproken meldingen en escalatie in stappen. Ook in de tabbladen Regels en Instellingen van het paneel.",
+        "data": {
+          "snooze_minutes": "Later herinneren na",
+          "snooze_alerts": "Herinneringsknop bij waarschuwingen",
+          "burst_count": "Piekdrempel",
+          "burst_minutes": "Piekvenster",
+          "tts_engine": "Tekst-naar-spraak",
+          "tts_priorities": "Aangekondigde prioriteiten",
+          "speakers": "Luidsprekers",
+          "escalation_steps": "Escalatiestappen",
+          "on_call_calendar": "Dienstkalender"
+        },
+        "data_description": {
+          "burst_count": "Boven dit aantal meldingen van één bron binnen het venster gaan de volgende als één samenvatting (0: uit).",
+          "speakers": "Een lijst van speaker (media_player.… of assist_satellite.…) met optionele presence-entiteit (de sensor van de kamer): kondigt aan als de kamer bezet is, of zonder presence als er iemand thuis is.",
+          "escalation_steps": "Een lijst stappen die de escalatie van de stap Regels vervangt: after (minuten sinds de vorige stap), people, channels (notify-diensten), on_call (de persoon genoemd in de dienstkalender).",
+          "on_call_calendar": "De titel van de huidige afspraak noemt wie dienst heeft."
+        }
       }
     },
     "error": {
       "invalid_sources": "Ongeldige regel: controleer de velden, de prioriteit, het pictogram (mdi:…) en de kleur (#rrggbb).",
-      "invalid_capture_rules": "Ongeldige opvangregel: controleer kind, action, delay_minutes en topic."
+      "invalid_capture_rules": "Ongeldige opvangregel: controleer kind, action, delay_minutes en topic.",
+      "invalid_speakers": "Ongeldige luidsprekers: elk item heeft een speaker nodig (media_player.… of assist_satellite.…).",
+      "invalid_steps": "Ongeldige escalatiestappen: elke stap heeft after (minuten) nodig."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Kritiek te bevestigen"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Afwezigheidsmodus"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Gegevens",
           "description": "Extra gegevens voor de notify-diensten (opties van de mobiele app)."
+        },
+        "actions": {
+          "name": "Knoppen",
+          "description": "Tot 3 knoppen: een titel met een actie (bv. script.open_gate) en de gegevens ervan, of een uri (een link)."
+        },
+        "image": {
+          "name": "Afbeelding",
+          "description": "URL van een afbeelding in de melding."
+        },
+        "camera": {
+          "name": "Camera",
+          "description": "Camera waarvan de momentopname, gemaakt bij verzenden, in de melding staat."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Een nieuwe melding met dezelfde tag vervangt de vorige."
+        },
+        "resolve_when": {
+          "name": "Oplossen wanneer",
+          "description": "entity_id en state (standaard off): zodra waar, wordt de melding gewist en stopt de escalatie."
+        },
+        "speak": {
+          "name": "Aankondigen",
+          "description": "Op de luidsprekers aankondigen (standaard: per prioriteit)."
+        },
+        "translations": {
+          "name": "Vertalingen",
+          "description": "Titel en bericht per taal (bv. fr: title, message); iedereen krijgt de zijne."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Overzicht versturen",
       "description": "Verstuurt nu wat op het overzicht wacht."
+    },
+    "snooze": {
+      "name": "Later herinneren",
+      "description": "Wist een melding van de telefoons en stuurt hem later opnieuw.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id van de melding."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Standaard: de tijd uit de opties."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Oplossen",
+      "description": "Markeert een melding als opgelost: gewist van de telefoons, geen escalatie, uit de samenvatting.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id van de melding (standaard: alle open met een tag of voorwaarde)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub is niet geladen."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Melding bevestigd",
+      "snoozed": "Melding uitgesteld",
+      "resolved": "Melding opgelost",
+      "escalated": "Melding geëscaleerd",
+      "action": "Knop van melding ingedrukt"
+    },
+    "extra_fields": {
+      "source": "Bron",
+      "priority": "Prioriteit"
     }
   }
 }

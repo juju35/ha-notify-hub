@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.13.0 - 2026-12-05
+
+### Features
+- **Remind me later**: a *Later* button on the critical notifications and the alerts (phones; card and journal for a critical one waiting) clears the notification and sends it again after `snooze_minutes` (30 by default) to the same people — held until the end of the quiet hours if it falls in them; a critical one starts its escalation again. `snooze_alerts` turns it off on the alerts. New `notify_hub.snooze` action.
+- **Buttons of your own** (`actions` of `notify_hub.send`, up to 3): an action to run (`script.open_gate`, with its `data`) or a `uri` to open. Pressed on a phone or in the panel, the action runs, the answer is kept in the journal and the notification is cleared everywhere (a critical one acknowledged). Buttons that run an action are refused from a user who is not an administrator.
+- **Image or camera snapshot** (`image`, `camera`): shown in the notification, the journal and the card; snapshots kept in `.storage/notify_hub_images/` and served to signed-in users only (`/api/notify_hub/image/<id>.jpg`), deleted with their journal entry.
+- **`tag`**: a new notification with the same tag replaces the previous one, on the phones and in the journal (it was already the phones' tag when given in `data`).
+- **`resolve_when`** (`{entity_id, state}`): once true, the notification is resolved — cleared from the phones, no more escalation, out of the digest; not sent when it already is. New `notify_hub.resolve` action.
+- **Bursts**: past `burst_count` (10) notifications of one source within `burst_minutes` (5), the next ones of that window are sent as one summary when it ends (0: off; never a critical one).
+- **Voice announcements**: the priorities chosen (`tts_priorities`, critical by default; `speak` per notification) said on the speakers of the rooms where someone is (`speakers`: media players through `tts_engine`, Assist satellites); never in the quiet hours unless critical, nor for a notification sent to some people only (unless `speak: true`).
+- **Per person**: their own quiet hours or a *do not disturb* entity hold their alerts and infos until it ends; their language (set in the panel, else their profile's) for the buttons, the digest and the `translations` given to send.
+- **Escalation in steps** (`escalation_steps`; a step with channels only, an SMS, notifies nobody else) with an on-call calendar (`on_call_calendar`), in a new *Extras* step of the options.
+- **Statistics** tab: notifications per day and priority, per source with their share, acknowledgement rate and time, and a *Send to the digest* button on the noisy sources (3 alerts and infos a day or more).
+- **Inbox**: *My notifications* lists what the person received, unread ones marked and counted on the tab, with *Mark all read*; the card shows it with `mine: true`.
+- **Automations**: `notify_hub_acknowledged`, `_snoozed`, `_resolved`, `_escalated` and `_action` events, also device triggers of the Notify Hub device; the away mode as a switch (`switch.notify_hub_away_mode`).
+- The journal keeps up to 2000 notifications (was 500), for the 30-day statistics.
+
 ## 0.12.1 - 2026-11-29
 
 ### Fixes

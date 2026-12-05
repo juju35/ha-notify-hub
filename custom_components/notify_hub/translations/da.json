@@ -17,7 +17,8 @@
         "description": "Vælg, hvad der skal ændres.",
         "menu_options": {
           "rules": "Regler: stille timer, dubletter, oversigter, eskalering",
-          "sources": "Kilder: regler pr. integration, opfangede notifikationer"
+          "sources": "Kilder: regler pr. integration, opfangede notifikationer",
+          "extras": "Ekstra: påmindelser, byger, tale, eskalering i trin"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Hver opsamlet notifikation venter så længe og sendes kun, hvis den stadig findes (0: straks).",
           "capture_rules": "En liste over regler, den første der passer vinder: kind (repair eller persistent), domain, id (med * som jokertegn, f.eks. restart_required_*), derefter action (send, ignore, journal, digest), delay_minutes og topic (fælles emne: samme hændelse, sendt én gang)."
         }
+      },
+      "extras": {
+        "title": "Ekstra",
+        "description": "Påmindelser, byger, talebeskeder og eskalering i trin. Også i panelets faner Regler og Indstillinger.",
+        "data": {
+          "snooze_minutes": "Påmind efter",
+          "snooze_alerts": "Påmindelsesknap på advarsler",
+          "burst_count": "Bygegrænse",
+          "burst_minutes": "Bygevindue",
+          "tts_engine": "Tekst til tale",
+          "tts_priorities": "Annoncerede prioriteter",
+          "speakers": "Højttalere",
+          "escalation_steps": "Eskaleringstrin",
+          "on_call_calendar": "Vagtkalender"
+        },
+        "data_description": {
+          "burst_count": "Over dette antal notifikationer fra én kilde i vinduet sendes de næste som én opsummering (0: fra).",
+          "speakers": "En liste med speaker (media_player.… eller assist_satellite.…) med valgfri presence-enhed (rummets sensor): annoncerer når rummet er optaget, eller uden presence når nogen er hjemme.",
+          "escalation_steps": "En liste med trin, der erstatter eskaleringen fra trinnet Regler: after (minutter siden forrige trin), people, channels (notify-tjenester), on_call (personen nævnt i vagtkalenderen).",
+          "on_call_calendar": "Titlen på den aktuelle begivenhed nævner, hvem der har vagt."
+        }
       }
     },
     "error": {
       "invalid_sources": "Ugyldig regel: tjek felterne, prioriteten, ikonet (mdi:…) og farven (#rrggbb).",
-      "invalid_capture_rules": "Ugyldig opsamlingsregel: kontroller kind, action, delay_minutes og topic."
+      "invalid_capture_rules": "Ugyldig opsamlingsregel: kontroller kind, action, delay_minutes og topic.",
+      "invalid_speakers": "Ugyldige højttalere: hvert element skal have en speaker (media_player.… eller assist_satellite.…).",
+      "invalid_steps": "Ugyldige eskaleringstrin: hvert trin skal have after (minutter)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Kritiske at bekræfte"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Fraværstilstand"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Data",
           "description": "Ekstra data til notify-tjenesterne (mobilappens indstillinger)."
+        },
+        "actions": {
+          "name": "Knapper",
+          "description": "Op til 3 knapper: en titel med en handling (f.eks. script.open_gate) og dens data, eller en uri (et link)."
+        },
+        "image": {
+          "name": "Billede",
+          "description": "URL til et billede i notifikationen."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Kamera, hvis øjebliksbillede taget ved afsendelse vises i notifikationen."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "En ny notifikation med samme tag erstatter den forrige."
+        },
+        "resolve_when": {
+          "name": "Løs når",
+          "description": "entity_id og state (standard off): når opfyldt, ryddes notifikationen og eskaleringen stopper."
+        },
+        "speak": {
+          "name": "Annoncer",
+          "description": "Annoncer på højttalerne (standard: efter prioritet)."
+        },
+        "translations": {
+          "name": "Oversættelser",
+          "description": "Titel og besked pr. sprog (f.eks. fr: title, message); hver får sin."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Send oversigten",
       "description": "Sender nu det, der venter på oversigten."
+    },
+    "snooze": {
+      "name": "Påmind senere",
+      "description": "Rydder en notifikation fra telefonerne og sender den igen senere.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Notifikationens id."
+        },
+        "minutes": {
+          "name": "Minutter",
+          "description": "Standard: tiden fra indstillingerne."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Løs",
+      "description": "Markerer en notifikation som løst: ryddet fra telefonerne, ingen eskalering, ude af opsummeringen.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Notifikationens id (standard: alle åbne med tag eller betingelse)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub er ikke indlæst."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Notifikation bekræftet",
+      "snoozed": "Notifikation udsat",
+      "resolved": "Notifikation løst",
+      "escalated": "Notifikation eskaleret",
+      "action": "Notifikationsknap trykket"
+    },
+    "extra_fields": {
+      "source": "Kilde",
+      "priority": "Prioritet"
     }
   }
 }

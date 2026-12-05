@@ -17,7 +17,8 @@
         "description": "Alegeți ce modificați.",
         "menu_options": {
           "rules": "Reguli: ore de liniște, duplicate, rezumate, escaladare",
-          "sources": "Surse: reguli pe integrare, notificări captate"
+          "sources": "Surse: reguli pe integrare, notificări captate",
+          "extras": "Extra: memento, rafale, voce, escaladare în pași"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Fiecare notificare capturată așteaptă atât și este trimisă doar dacă mai există (0: imediat).",
           "capture_rules": "O listă de reguli, câștigă prima care se potrivește: kind (repair sau persistent), domain, id (cu * ca wildcard, ex. restart_required_*), apoi action (send, ignore, journal, digest), delay_minutes și topic (subiect comun: același incident, trimis o dată)."
         }
+      },
+      "extras": {
+        "title": "Extra",
+        "description": "Memento, rafale, anunțuri vocale și escaladare în pași. Și în filele Reguli și Setări ale panoului.",
+        "data": {
+          "snooze_minutes": "Amintește după",
+          "snooze_alerts": "Buton de memento la alerte",
+          "burst_count": "Prag de rafală",
+          "burst_minutes": "Fereastră de rafală",
+          "tts_engine": "Text în vorbire",
+          "tts_priorities": "Priorități anunțate",
+          "speakers": "Difuzoare",
+          "escalation_steps": "Pași de escaladare",
+          "on_call_calendar": "Calendar de gardă"
+        },
+        "data_description": {
+          "burst_count": "Peste acest număr de notificări ale unei surse în fereastră, următoarele pleacă într-un singur rezumat (0: dezactivat).",
+          "speakers": "O listă de speaker (media_player.… sau assist_satellite.…) cu o entitate presence opțională (senzorul camerei): anunță când camera e ocupată sau, fără presence, când e cineva acasă.",
+          "escalation_steps": "O listă de pași care înlocuiește escaladarea din pasul Reguli: after (minute de la pasul anterior), people, channels (servicii notify), on_call (persoana numită în calendarul de gardă).",
+          "on_call_calendar": "Titlul evenimentului curent numește persoana de gardă."
+        }
       }
     },
     "error": {
       "invalid_sources": "Regulă invalidă: verificați câmpurile, prioritatea, pictograma (mdi:…) și culoarea (#rrggbb).",
-      "invalid_capture_rules": "Regulă de captură invalidă: verificați kind, action, delay_minutes și topic."
+      "invalid_capture_rules": "Regulă de captură invalidă: verificați kind, action, delay_minutes și topic.",
+      "invalid_speakers": "Difuzoare nevalide: fiecare element are nevoie de un speaker (media_player.… sau assist_satellite.…).",
+      "invalid_steps": "Pași de escaladare nevalizi: fiecare pas are nevoie de after (minute)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Critice de confirmat"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Mod plecat"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Date",
           "description": "Date suplimentare pentru serviciile notify (opțiunile aplicației mobile)."
+        },
+        "actions": {
+          "name": "Butoane",
+          "description": "Până la 3 butoane: un titlu cu o acțiune (ex. script.open_gate) și datele ei, sau un uri (un link)."
+        },
+        "image": {
+          "name": "Imagine",
+          "description": "URL-ul unei imagini afișate în notificare."
+        },
+        "camera": {
+          "name": "Cameră",
+          "description": "Camera a cărei captură, făcută la trimitere, apare în notificare."
+        },
+        "tag": {
+          "name": "Etichetă",
+          "description": "O notificare nouă cu aceeași etichetă o înlocuiește pe cea anterioară."
+        },
+        "resolve_when": {
+          "name": "Rezolvă când",
+          "description": "entity_id și state (implicit off): când e adevărat, notificarea e ștearsă și escaladarea se oprește."
+        },
+        "speak": {
+          "name": "Anunță",
+          "description": "Anunț-o pe difuzoare (implicit: după prioritate)."
+        },
+        "translations": {
+          "name": "Traduceri",
+          "description": "Titlu și mesaj pe limbă (ex. fr: title, message); fiecare primește varianta sa."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Trimite rezumatul",
       "description": "Trimite acum ce așteaptă rezumatul."
+    },
+    "snooze": {
+      "name": "Amintește mai târziu",
+      "description": "Șterge o notificare de pe telefoane și o retrimite mai târziu.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id-ul notificării."
+        },
+        "minutes": {
+          "name": "Minute",
+          "description": "Implicit: durata setată în opțiuni."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Rezolvă",
+      "description": "Marchează o notificare rezolvată: ștearsă de pe telefoane, fără escaladare, scoasă din rezumat.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id-ul notificării (implicit: toate cele deschise cu etichetă sau condiție)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub nu este încărcat."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Notificare confirmată",
+      "snoozed": "Notificare amânată",
+      "resolved": "Notificare rezolvată",
+      "escalated": "Notificare escaladată",
+      "action": "Buton de notificare apăsat"
+    },
+    "extra_fields": {
+      "source": "Sursă",
+      "priority": "Prioritate"
     }
   }
 }

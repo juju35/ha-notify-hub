@@ -17,7 +17,8 @@
         "description": "Välj vad som ska ändras.",
         "menu_options": {
           "rules": "Regler: tysta timmar, dubbletter, sammanfattningar, eskalering",
-          "sources": "Källor: regler per integration, fångade aviseringar"
+          "sources": "Källor: regler per integration, fångade aviseringar",
+          "extras": "Extra: påminnelser, skurar, röst, eskalering i steg"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Varje fångad avisering väntar så länge och skickas bara om den fortfarande finns (0: direkt).",
           "capture_rules": "En lista med regler, den första som matchar gäller: kind (repair eller persistent), domain, id (med * som jokertecken, t.ex. restart_required_*), sedan action (send, ignore, journal, digest), delay_minutes och topic (gemensamt ämne: samma incident, skickas en gång)."
         }
+      },
+      "extras": {
+        "title": "Extra",
+        "description": "Påminnelser, skurar, röstutrop och eskalering i steg. Även i panelens flikar Regler och Inställningar.",
+        "data": {
+          "snooze_minutes": "Påminn efter",
+          "snooze_alerts": "Påminnelseknapp på varningar",
+          "burst_count": "Skurgräns",
+          "burst_minutes": "Skurfönster",
+          "tts_engine": "Text till tal",
+          "tts_priorities": "Utropade prioriteter",
+          "speakers": "Högtalare",
+          "escalation_steps": "Eskaleringssteg",
+          "on_call_calendar": "Jourkalender"
+        },
+        "data_description": {
+          "burst_count": "Över detta antal aviseringar från en källa inom fönstret skickas de följande som en sammanfattning (0: av).",
+          "speakers": "En lista med speaker (media_player.… eller assist_satellite.…) med valfri presence-entitet (rummets sensor): ropar ut när rummet är upptaget, eller utan presence när någon är hemma.",
+          "escalation_steps": "En lista med steg som ersätter eskaleringen i steget Regler: after (minuter sedan förra steget), people, channels (notify-tjänster), on_call (personen som nämns i jourkalendern).",
+          "on_call_calendar": "Titeln på den pågående händelsen namnger den som har jour."
+        }
       }
     },
     "error": {
       "invalid_sources": "Ogiltig regel: kontrollera fälten, prioriteten, ikonen (mdi:…) och färgen (#rrggbb).",
-      "invalid_capture_rules": "Ogiltig fångstregel: kontrollera kind, action, delay_minutes och topic."
+      "invalid_capture_rules": "Ogiltig fångstregel: kontrollera kind, action, delay_minutes och topic.",
+      "invalid_speakers": "Ogiltiga högtalare: varje post behöver en speaker (media_player.… eller assist_satellite.…).",
+      "invalid_steps": "Ogiltiga eskaleringssteg: varje steg behöver after (minuter)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Kritiska att bekräfta"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Bortaläge"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Data",
           "description": "Extra data till notify-tjänsterna (mobilappens alternativ)."
+        },
+        "actions": {
+          "name": "Knappar",
+          "description": "Upp till 3 knappar: en titel med en åtgärd (t.ex. script.open_gate) och dess data, eller en uri (en länk)."
+        },
+        "image": {
+          "name": "Bild",
+          "description": "URL till en bild i aviseringen."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Kamera vars ögonblicksbild, tagen vid sändning, visas i aviseringen."
+        },
+        "tag": {
+          "name": "Tagg",
+          "description": "En ny avisering med samma tagg ersätter den förra."
+        },
+        "resolve_when": {
+          "name": "Lös när",
+          "description": "entity_id och state (standard off): när det stämmer rensas aviseringen och eskaleringen stoppas."
+        },
+        "speak": {
+          "name": "Ropa ut",
+          "description": "Ropa ut i högtalarna (standard: efter prioritet)."
+        },
+        "translations": {
+          "name": "Översättningar",
+          "description": "Titel och meddelande per språk (t.ex. fr: title, message); var och en får sitt."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Skicka sammanfattningen",
       "description": "Skickar nu det som väntar på sammanfattningen."
+    },
+    "snooze": {
+      "name": "Påminn senare",
+      "description": "Rensar en avisering från telefonerna och skickar den igen senare.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Aviseringens id."
+        },
+        "minutes": {
+          "name": "Minuter",
+          "description": "Standard: tiden i alternativen."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Lös",
+      "description": "Markerar en avisering som löst: rensad från telefonerna, ingen eskalering, utanför sammanfattningen.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Aviseringens id (standard: alla öppna med tagg eller villkor)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub är inte inläst."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Avisering bekräftad",
+      "snoozed": "Avisering uppskjuten",
+      "resolved": "Avisering löst",
+      "escalated": "Avisering eskalerad",
+      "action": "Aviseringsknapp tryckt"
+    },
+    "extra_fields": {
+      "source": "Källa",
+      "priority": "Prioritet"
     }
   }
 }

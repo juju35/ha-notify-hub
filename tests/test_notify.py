@@ -43,7 +43,9 @@ async def test_notify_action_goes_through_the_hub(hass: HomeAssistant, sent) -> 
         "/lovelace/home",
         ["person.ben"],
     )
-    assert entry["data"] == {"tag": "x"} and to(sent, BEN) and not to(sent, ANNE)
+    # `tag` is the hub's (it replaces the previous notification with that tag), and still the phones' tag.
+    assert entry["data"] == {} and entry["tag"] == "x" and not to(sent, ANNE)
+    assert to(sent, BEN)[0]["data"]["tag"] == "x"
 
 
 async def test_notify_action_defaults_to_info(hass: HomeAssistant, sent) -> None:

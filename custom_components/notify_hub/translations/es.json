@@ -17,7 +17,8 @@
         "description": "Elija qué cambiar.",
         "menu_options": {
           "rules": "Reglas: horas de silencio, duplicados, resúmenes, escalado",
-          "sources": "Orígenes: reglas por integración, notificaciones capturadas"
+          "sources": "Orígenes: reglas por integración, notificaciones capturadas",
+          "extras": "Extras: recordatorios, ráfagas, voz, escalado por pasos"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Cada notificación capturada espera este tiempo y solo se envía si sigue ahí (0: envío inmediato).",
           "capture_rules": "Una lista de reglas, gana la primera que coincide: kind (repair o persistent), domain, id (con * como comodín, p. ej. restart_required_*), luego action (send, ignore, journal, digest), delay_minutes y topic (un tema común: mismo incidente, enviado una vez)."
         }
+      },
+      "extras": {
+        "title": "Extras",
+        "description": "Recordatorios, ráfagas, anuncios por voz y escalado por pasos. También en las pestañas Reglas y Ajustes del panel.",
+        "data": {
+          "snooze_minutes": "Recordar después de",
+          "snooze_alerts": "Botón de recordatorio en las alertas",
+          "burst_count": "Umbral de ráfaga",
+          "burst_minutes": "Ventana de ráfaga",
+          "tts_engine": "Texto a voz",
+          "tts_priorities": "Prioridades anunciadas",
+          "speakers": "Altavoces",
+          "escalation_steps": "Pasos de escalado",
+          "on_call_calendar": "Calendario de guardia"
+        },
+        "data_description": {
+          "burst_count": "Pasado este número de notificaciones de una fuente en la ventana, las siguientes se envían en un solo resumen (0: desactivado).",
+          "speakers": "Una lista de speaker (media_player.… o assist_satellite.…) con una entidad presence opcional (el sensor de la sala): anuncia cuando su sala está ocupada o, sin presence, cuando hay alguien en casa.",
+          "escalation_steps": "Una lista de pasos que sustituye el escalado del paso Reglas: after (minutos desde el paso anterior), people, channels (servicios notify), on_call (la persona nombrada en el calendario de guardia).",
+          "on_call_calendar": "El título de su evento actual nombra a la persona de guardia."
+        }
       }
     },
     "error": {
       "invalid_sources": "Regla no válida: revise los campos, la prioridad, el icono (mdi:…) y el color (#rrggbb).",
-      "invalid_capture_rules": "Regla de captura no válida: revise kind, action, delay_minutes y topic."
+      "invalid_capture_rules": "Regla de captura no válida: revise kind, action, delay_minutes y topic.",
+      "invalid_speakers": "Altavoces no válidos: cada elemento necesita un speaker (media_player.… o assist_satellite.…).",
+      "invalid_steps": "Pasos de escalado no válidos: cada paso necesita after (minutos)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Críticas por confirmar"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Modo ausente"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Datos",
           "description": "Datos extra para los servicios notify (opciones de la app móvil)."
+        },
+        "actions": {
+          "name": "Botones",
+          "description": "Hasta 3 botones: un título con una acción (p. ej. script.open_gate) y sus datos, o una uri (un enlace)."
+        },
+        "image": {
+          "name": "Imagen",
+          "description": "URL de una imagen mostrada en la notificación."
+        },
+        "camera": {
+          "name": "Cámara",
+          "description": "Cámara cuya captura, tomada al enviar, se muestra en la notificación."
+        },
+        "tag": {
+          "name": "Etiqueta",
+          "description": "Una nueva notificación con la misma etiqueta sustituye a la anterior."
+        },
+        "resolve_when": {
+          "name": "Resolver cuando",
+          "description": "entity_id y state (por defecto off): al cumplirse, la notificación se borra y deja de escalar."
+        },
+        "speak": {
+          "name": "Anunciar",
+          "description": "Anunciarla en los altavoces (por defecto: según la prioridad)."
+        },
+        "translations": {
+          "name": "Traducciones",
+          "description": "Título y mensaje por idioma (p. ej. fr: title, message); cada persona recibe el suyo."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Enviar el resumen",
       "description": "Envía ahora lo que espera al resumen."
+    },
+    "snooze": {
+      "name": "Recordar más tarde",
+      "description": "Borra una notificación de los teléfonos y la envía de nuevo más tarde.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id de la notificación."
+        },
+        "minutes": {
+          "name": "Minutos",
+          "description": "Por defecto: el tiempo fijado en las opciones."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Resolver",
+      "description": "Marca una notificación como resuelta: borrada de los teléfonos, sin escalado, fuera del resumen.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id de la notificación (por defecto: todas las abiertas con etiqueta o condición)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub no está cargado."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Notificación confirmada",
+      "snoozed": "Notificación pospuesta",
+      "resolved": "Notificación resuelta",
+      "escalated": "Notificación escalada",
+      "action": "Botón de notificación pulsado"
+    },
+    "extra_fields": {
+      "source": "Fuente",
+      "priority": "Prioridad"
     }
   }
 }

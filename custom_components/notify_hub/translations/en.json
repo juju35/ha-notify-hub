@@ -17,7 +17,8 @@
         "description": "Choose what to change.",
         "menu_options": {
           "rules": "Rules: quiet hours, duplicates, digests, escalation",
-          "sources": "Sources: rules per integration, captured notifications"
+          "sources": "Sources: rules per integration, captured notifications",
+          "extras": "Extras: reminders, bursts, voice, escalation in steps"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Every captured notification waits this long and is sent only if it is still there (0: sent at once).",
           "capture_rules": "A list of rules, the first one matching wins: kind (repair or persistent), domain, id (with * as wildcard, e.g. restart_required_*), then action (send, ignore, journal, digest), delay_minutes and topic (a shared topic: same incident, sent once)."
         }
+      },
+      "extras": {
+        "title": "Extras",
+        "description": "Reminders, bursts, voice announcements and escalation in steps. Also in the panel's Rules and Settings tabs.",
+        "data": {
+          "snooze_minutes": "Remind me later after",
+          "snooze_alerts": "Reminder button on the alerts",
+          "burst_count": "Burst threshold",
+          "burst_minutes": "Burst window",
+          "tts_engine": "Text-to-speech",
+          "tts_priorities": "Priorities announced",
+          "speakers": "Speakers",
+          "escalation_steps": "Escalation steps",
+          "on_call_calendar": "On-call calendar"
+        },
+        "data_description": {
+          "burst_count": "Past this many notifications of one source within the window, the next ones are sent as one summary (0: off).",
+          "speakers": "A list of speaker (media_player.… or assist_satellite.…) with an optional presence entity (the room's sensor): it announces when its room is occupied, or, without presence, when someone is home.",
+          "escalation_steps": "A list of steps replacing the escalation of the Rules step: after (minutes since the previous step), people, channels (notify services), on_call (the person named by the on-call calendar).",
+          "on_call_calendar": "The title of its current event names the person on call."
+        }
       }
     },
     "error": {
       "invalid_sources": "Invalid rule: check the fields, the priority, the icon (mdi:…) and the color (#rrggbb).",
-      "invalid_capture_rules": "Invalid capture rule: check kind, action, delay_minutes and topic."
+      "invalid_capture_rules": "Invalid capture rule: check kind, action, delay_minutes and topic.",
+      "invalid_speakers": "Invalid speakers: each item needs a speaker (media_player.… or assist_satellite.…).",
+      "invalid_steps": "Invalid escalation steps: each step needs after (minutes)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Critical to acknowledge"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Away mode"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Data",
           "description": "Extra data passed to the notify services (mobile app options)."
+        },
+        "actions": {
+          "name": "Buttons",
+          "description": "Up to 3 buttons: a title with an action (e.g. script.open_gate) and its data, or a uri (a link)."
+        },
+        "image": {
+          "name": "Image",
+          "description": "URL of an image shown in the notification."
+        },
+        "camera": {
+          "name": "Camera",
+          "description": "Camera whose snapshot, taken when it is sent, is shown in the notification."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "A new notification with the same tag replaces the previous one."
+        },
+        "resolve_when": {
+          "name": "Resolve when",
+          "description": "entity_id and state (default off): once true, the notification is cleared and stops escalating."
+        },
+        "speak": {
+          "name": "Announce",
+          "description": "Announce it on the speakers (default: by priority)."
+        },
+        "translations": {
+          "name": "Translations",
+          "description": "Title and message per language (e.g. fr: title, message); each person gets theirs."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Send the digest",
       "description": "Sends now what waits for the digest."
+    },
+    "snooze": {
+      "name": "Remind me later",
+      "description": "Clears a notification from the phones and sends it again later.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Notification id."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Default: the delay set in the options."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Resolve",
+      "description": "Marks a notification resolved: cleared from the phones, no more escalation, out of the digest.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Notification id (default: every open one with a tag or a condition)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub is not loaded."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Notification acknowledged",
+      "snoozed": "Notification snoozed",
+      "resolved": "Notification resolved",
+      "escalated": "Notification escalated",
+      "action": "Notification button pressed"
+    },
+    "extra_fields": {
+      "source": "Source",
+      "priority": "Priority"
     }
   }
 }

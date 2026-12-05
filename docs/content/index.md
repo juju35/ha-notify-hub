@@ -19,6 +19,7 @@ Without it, each automation sends to a list of phones (`notify.mobile_app_…`) 
 - **No duplicates**: the same message twice in 10 minutes is sent once.
 - **Digests**: the small things arrive grouped, twice a day.
 - **Escalation**: a critical message nobody acknowledges is sent again to everyone, then by SMS.
+- **Smarter messages**: a *Later* button, buttons that act, camera snapshots, messages that clear themselves once the problem is gone, voice announcements, each person's own quiet hours and language.
 
 ![The Notify Hub panel, journal](shot:panel-journal|700)
 
@@ -42,6 +43,7 @@ Without it, each automation sends to a list of phones (`notify.mobile_app_…`) 
 | Install it and send a first notification | [Getting started](getting-started.md) |
 | Understand the four priorities | [Priorities and rules](priorities.md) |
 | Send from your automations or from other integrations | [Sending](sending.md) |
+| Add buttons, images, reminders or voice | [Reminders, buttons and more](smarter.md) |
 | Tune an integration that notifies too much | [Sources](sources.md) |
 | Find your way around the panel | [The panel](panel.md) |
 | Let each person choose what they receive | [My notifications](my-notifications.md) |

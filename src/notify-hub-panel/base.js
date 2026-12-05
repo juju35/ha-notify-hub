@@ -4,18 +4,18 @@
  * look, the notifications captured from Home Assistant), "My notifications" (the sources and priorities the user turns
  * off for themselves — the only tab of a user who is not an administrator) and the settings (escalation, SMS, journal,
  * tests). Talks to the integration over its WebSocket commands (notify_hub/state, /save, /acknowledge,
- * /test, /digest, /mine, /mine/save). Its layout follows the other ha-* panels: an illustrated header across the whole width, the tabs
+ * /test, /digest, /snooze, /resolve, /press, /stats, /mine, /mine/save, /mine/read). Its layout follows the other ha-* panels: an illustrated header across the whole width, the tabs
  * under it, the current tab in the address.
  * https://github.com/juju35/ha-notify-hub
  */
-export var NOTIFY_HUB_PANEL_VERSION = '0.12.1';
+export var NOTIFY_HUB_PANEL_VERSION = '0.13.0';
 
 
-export var NHP_TABS = ['journal', 'routing', 'rules', 'sources', 'mine', 'settings'];
+export var NHP_TABS = ['journal', 'routing', 'rules', 'sources', 'stats', 'mine', 'settings'];
 // A user who is not an administrator only gets their own choices.
 export var NHP_USER_TABS = ['mine'];
-export var NHP_FILTERS = ['all', 'critical', 'pending', 'grouped', 'held', 'duplicate'];
-export var NHP_TONES = { delivered: 'ok', acknowledged: 'ok', pending: 'bad', held: 'idle', grouped: 'warn', duplicate: 'info', nobody: 'bad', failed: 'bad', muted: 'idle', unsubscribed: 'idle' };
+export var NHP_FILTERS = ['all', 'critical', 'pending', 'snoozed', 'grouped', 'held', 'resolved', 'duplicate'];
+export var NHP_TONES = { delivered: 'ok', acknowledged: 'ok', pending: 'bad', held: 'idle', grouped: 'warn', duplicate: 'info', nobody: 'bad', failed: 'bad', muted: 'idle', unsubscribed: 'idle', snoozed: 'info', resolved: 'ok', burst: 'idle' };
 export var NHP_ICONS = {
   bell: 'M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21',
   send: 'M2,21L23,12L2,3V10L17,12L2,14V21Z',
@@ -26,6 +26,7 @@ export var NHP_ICONS = {
   warn: 'M19,15H15A3,3 0 0,1 12,18A3,3 0 0,1 9,15H5V5H19M19,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z',
   idle: 'M12 3A9 9 0 1 0 21 12 7 7 0 0 1 12 3Z',
   info: 'M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z',
+  clock: 'M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z',
   close: 'M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z',
 };
 

@@ -17,7 +17,8 @@
         "description": "Scegli cosa modificare.",
         "menu_options": {
           "rules": "Regole: ore di silenzio, duplicati, riepiloghi, escalation",
-          "sources": "Origini: regole per integrazione, notifiche catturate"
+          "sources": "Origini: regole per integrazione, notifiche catturate",
+          "extras": "Extra: promemoria, raffiche, voce, escalation a passi"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Ogni notifica catturata attende questo tempo ed è inviata solo se è ancora presente (0: invio immediato).",
           "capture_rules": "Un elenco di regole, vince la prima che corrisponde: kind (repair o persistent), domain, id (con * come jolly, es. restart_required_*), poi action (send, ignore, journal, digest), delay_minutes e topic (argomento comune: stesso incidente, inviato una volta)."
         }
+      },
+      "extras": {
+        "title": "Extra",
+        "description": "Promemoria, raffiche, annunci vocali ed escalation a passi. Anche nelle schede Regole e Impostazioni del pannello.",
+        "data": {
+          "snooze_minutes": "Ricorda dopo",
+          "snooze_alerts": "Pulsante promemoria sugli avvisi",
+          "burst_count": "Soglia di raffica",
+          "burst_minutes": "Finestra di raffica",
+          "tts_engine": "Sintesi vocale",
+          "tts_priorities": "Priorità annunciate",
+          "speakers": "Altoparlanti",
+          "escalation_steps": "Passi di escalation",
+          "on_call_calendar": "Calendario di reperibilità"
+        },
+        "data_description": {
+          "burst_count": "Oltre questo numero di notifiche di una fonte nella finestra, le successive partono in un unico riepilogo (0: disattivato).",
+          "speakers": "Un elenco di speaker (media_player.… o assist_satellite.…) con un'entità presence facoltativa (il sensore della stanza): annuncia quando la stanza è occupata o, senza presence, quando c'è qualcuno in casa.",
+          "escalation_steps": "Un elenco di passi che sostituisce l'escalation del passo Regole: after (minuti dal passo precedente), people, channels (servizi notify), on_call (la persona nominata dal calendario di reperibilità).",
+          "on_call_calendar": "Il titolo del suo evento in corso nomina la persona reperibile."
+        }
       }
     },
     "error": {
       "invalid_sources": "Regola non valida: controlla i campi, la priorità, l’icona (mdi:…) e il colore (#rrggbb).",
-      "invalid_capture_rules": "Regola di cattura non valida: controlla kind, action, delay_minutes e topic."
+      "invalid_capture_rules": "Regola di cattura non valida: controlla kind, action, delay_minutes e topic.",
+      "invalid_speakers": "Altoparlanti non validi: ogni voce richiede uno speaker (media_player.… o assist_satellite.…).",
+      "invalid_steps": "Passi di escalation non validi: ogni passo richiede after (minuti)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Critiche da confermare"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Modalità assenza"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Dati",
           "description": "Dati extra per i servizi notify (opzioni dell’app mobile)."
+        },
+        "actions": {
+          "name": "Pulsanti",
+          "description": "Fino a 3 pulsanti: un titolo con un'azione (es. script.open_gate) e i suoi dati, oppure una uri (un link)."
+        },
+        "image": {
+          "name": "Immagine",
+          "description": "URL di un'immagine mostrata nella notifica."
+        },
+        "camera": {
+          "name": "Videocamera",
+          "description": "Videocamera la cui istantanea, scattata all'invio, è mostrata nella notifica."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Una nuova notifica con lo stesso tag sostituisce la precedente."
+        },
+        "resolve_when": {
+          "name": "Risolvi quando",
+          "description": "entity_id e state (predefinito off): quando vero, la notifica viene cancellata e l'escalation si ferma."
+        },
+        "speak": {
+          "name": "Annuncia",
+          "description": "Annunciarla sugli altoparlanti (predefinito: secondo la priorità)."
+        },
+        "translations": {
+          "name": "Traduzioni",
+          "description": "Titolo e messaggio per lingua (es. fr: title, message); ognuno riceve la sua."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Invia il riepilogo",
       "description": "Invia ora ciò che attende il riepilogo."
+    },
+    "snooze": {
+      "name": "Ricorda più tardi",
+      "description": "Cancella una notifica dai telefoni e la reinvia più tardi.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id della notifica."
+        },
+        "minutes": {
+          "name": "Minuti",
+          "description": "Predefinito: il ritardo impostato nelle opzioni."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Risolvi",
+      "description": "Segna una notifica come risolta: cancellata dai telefoni, niente escalation, fuori dal riepilogo.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id della notifica (predefinito: tutte quelle aperte con un tag o una condizione)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub non è caricato."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Notifica confermata",
+      "snoozed": "Notifica rimandata",
+      "resolved": "Notifica risolta",
+      "escalated": "Notifica in escalation",
+      "action": "Pulsante della notifica premuto"
+    },
+    "extra_fields": {
+      "source": "Fonte",
+      "priority": "Priorità"
     }
   }
 }

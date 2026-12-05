@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-order: 10
+order: 11
 icon: mdiLifebuoy
 subtitle: The usual questions, and what to do.
 ---
@@ -17,6 +17,10 @@ Find it in the **Journal** and read its status:
 - *Duplicate* — the same notification came a moment before.
 - *Turned off by the recipients* — the people concerned unticked it in **My notifications**.
 - *Nobody to notify* — no person had a channel: see the **Routing** tab.
+- *Snoozed* — someone tapped **Later**: it comes back after the delay.
+- *Resolved* — its `resolve_when` came true (or a newer one with the same tag replaced it).
+- *In a burst summary* — its source sent many in a row: they arrive as one summary.
+- Held for *you* only — your own quiet hours or *do not disturb* (**Routing**).
 
 ## A person gets nothing
 
@@ -29,6 +33,14 @@ Their phone's location is wrong. In **Routing → Presence**, pick another entit
 ## The notification stays on my phone
 
 Clearing and the **Acknowledge** button need the Companion app. Another notify service (SMS, Telegram…) cannot remove a message once sent.
+
+## No image in the notification
+
+`camera` snapshots are served by your Home Assistant to signed-in users: the phone must reach your Home Assistant (and its Companion app be signed in) to load them. If the snapshot fails, the camera's live picture is used instead.
+
+## Nothing is said on the speakers
+
+Check, in **Routing → Voice announcements**, that a speaker is listed and green (its room occupied), that a voice engine is picked and that the priority is ticked. Nothing is said during the quiet hours, unless critical.
 
 ## An integration notifies twice
 

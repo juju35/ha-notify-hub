@@ -1,6 +1,6 @@
 ---
 title: Sources
-order: 5
+order: 6
 icon: mdiSourceBranch
 subtitle: Where each notification comes from, and how to tune an integration.
 ---

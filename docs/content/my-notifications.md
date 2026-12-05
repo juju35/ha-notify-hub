@@ -1,6 +1,6 @@
 ---
 title: My notifications
-order: 7
+order: 8
 icon: mdiAccountCheckOutline
 subtitle: Each person chooses what they receive.
 ---
@@ -26,3 +26,10 @@ It needs a person linked to your account (*Settings → People*); otherwise an a
 - A notification nobody wants is kept in the journal as *turned off by the recipients*.
 - Each person's digest only lists what they still want.
 - The **Routing** tab shows the administrators what each person turned off.
+
+## What I received
+
+Under the choices, the notifications you received, newest first; the unread ones have a dot and are counted on the tab. **Mark all read** clears them. The card can show the same list on a dashboard (`mine: true`, see [The card](cards.md)).
+
+> [!EXAMPLE]
+> Back from a weekend away, Sam opens **My notifications**: *3 unread* — the doorbell with its snapshot, the freezer reminder, the digest.
