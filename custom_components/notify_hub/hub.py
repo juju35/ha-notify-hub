@@ -19,6 +19,12 @@ Last, each person's own choices (`subscriptions`, set by them in the panel's "My
 priorities they turned off are not sent to them — never a critical one. When everyone at home turned it off, it goes
 on as when nobody is home (the people away who want it, or the digest); a notification everyone it was meant for
 turned off is "unsubscribed"; a digest only lists, for each person, the notifications they still want.
+Per person, their own quiet hours or "do not disturb" entity hold back the alerts and infos meant for them (`later`),
+sent to them when it ends; what the hub writes for them (buttons, digest, `translations`) is in their language.
+Then the extras (features.py): "Remind me later", the buttons given to `send` (`actions`), an image or a camera
+snapshot, a `tag` that replaces the previous notification, `resolve_when` (cleared once the condition is true), bursts
+of one source summed up, voice announcements, escalation in steps with an on-call calendar, the statistics and each
+person's inbox.
 Everything is kept in a journal (.storage), newest first, for the panel, the card and the sensors.
 """
 
@@ -43,18 +49,23 @@ from homeassistant.util import slugify
 from .capture import SENDING, Capture
 from .const import (
     ACK_ACTION,
+    ATTR_ACTIONS,
     CONF_AWAY_MODE,
     CONF_DEDUP_MINUTES,
     CONF_DIGEST_TIMES,
+    CONF_DND,
     CONF_ESCALATION_MINUTES,
     CONF_EXCLUDED_PEOPLE,
+    CONF_LANGUAGES,
     CONF_PEOPLE,
+    CONF_PERSON_QUIET,
     CONF_PRESENCE,
     CONF_QUIET_ENABLED,
     CONF_QUIET_END,
     CONF_QUIET_START,
     CONF_RETENTION_DAYS,
     CONF_SMS_SERVICE,
+    CONF_SNOOZE_ALERTS,
     CONF_SOURCES,
     CONF_SUBSCRIPTIONS,
     DEFAULT_DEDUP_MINUTES,
@@ -63,16 +74,21 @@ from .const import (
     DEFAULT_QUIET_END,
     DEFAULT_QUIET_START,
     DEFAULT_RETENTION_DAYS,
+    DO_ACTION,
     DOMAIN,
     EVENT_ACTION,
     EVENT_SENT,
+    MAX_ACTIONS,
     MAX_JOURNAL,
     PRIORITIES,
+    PRIORITY_ALERT,
     PRIORITY_CRITICAL,
     PRIORITY_DIGEST,
     PRIORITY_INFO,
     SAVE_DELAY,
+    SNOOZE_ACTION,
     STATUS_ACKNOWLEDGED,
+    STATUS_BURST,
     STATUS_DELIVERED,
     STATUS_DUPLICATE,
     STATUS_FAILED,
@@ -81,11 +97,14 @@ from .const import (
     STATUS_MUTED,
     STATUS_NOBODY,
     STATUS_PENDING,
+    STATUS_RESOLVED,
+    STATUS_SNOOZED,
     STATUS_UNSUBSCRIBED,
     STORAGE_KEY,
     STORAGE_VERSION,
     TICK,
 )
+from .features import HubFeatures
 from .sources import integration_name, is_integration, resolve
 from .strings import text
 
@@ -94,7 +113,7 @@ _LOGGER = logging.getLogger(__name__)
 SERVICE_SEND_MESSAGE = "send_message"  # notify.send_message: the notify entities' action
 
 # The statuses that count as "handled" for the duplicate check (a failed or duplicate one does not block the next).
-_HANDLED = {STATUS_DELIVERED, STATUS_HELD, STATUS_GROUPED, STATUS_PENDING, STATUS_ACKNOWLEDGED}
+_HANDLED = {STATUS_DELIVERED, STATUS_HELD, STATUS_GROUPED, STATUS_PENDING, STATUS_ACKNOWLEDGED, STATUS_SNOOZED}
 # Lines listed in a digest message; the rest are counted.
 DIGEST_LINES = 8
 
@@ -119,7 +138,7 @@ def in_window(now: time, start: time, end: time) -> bool:
     return now >= start or now < end
 
 
-class NotifyHub:
+class NotifyHub(HubFeatures):
     """Routes, holds, groups, deduplicates and escalates the notifications; keeps their journal."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -134,7 +153,10 @@ class NotifyHub:
         # hour, for the "today" and "7 days" windows) instead of parsing the whole journal six times.
         self._rev = 0
         self._counts: tuple[tuple[int, str], dict[str, int]] | None = None
+        self._read: dict[str, str] = {}  # {person: time} each person's inbox read up to
+        self._user_langs: dict[str, str | None] = {}  # {user id: language of their profile}
         self.capture = Capture(self)
+        HubFeatures.__init__(self)
 
     # ── Options ─────────────────────────────────────────────────────────────
 
@@ -212,6 +234,9 @@ class NotifyHub:
                     "picture": state.attributes.get("entity_picture"),
                     "user_id": state.attributes.get("user_id"),
                     "subscription": self.subscription(state.entity_id),
+                    "language": (self.options.get(CONF_LANGUAGES) or {}).get(state.entity_id),
+                    "dnd": (self.options.get(CONF_DND) or {}).get(state.entity_id),
+                    "quiet": (self.options.get(CONF_PERSON_QUIET) or {}).get(state.entity_id),
                 }
             )
         return out
@@ -241,6 +266,43 @@ class NotifyHub:
             return False
         key = self.key_of(entry)
         return not (key and key in mine["sources"])
+
+    def person_is_quiet(self, person: dict[str, Any], now: datetime | None = None) -> bool:
+        """The person's own quiet hours, or their "do not disturb" entity on."""
+        dnd = self.hass.states.get(person["dnd"]) if person.get("dnd") else None
+        if dnd is not None and dnd.state in (STATE_ON, "true", "dnd", "do_not_disturb"):
+            return True
+        window = person.get("quiet")
+        if not isinstance(window, dict) or not window.get("start") or not window.get("end"):
+            return False
+        local = dt_util.as_local(now or dt_util.utcnow()).time()
+        return in_window(local, parse_time(window["start"], "22:00"), parse_time(window["end"], "07:00"))
+
+    async def language_of(self, person: dict[str, Any] | None) -> str:
+        """The language of what the hub writes for this person: set for them in the panel, else their profile's,
+        else the server's."""
+        if person and person.get("language"):
+            return str(person["language"])
+        user = person.get("user_id") if person else None
+        if user:
+            if user not in self._user_langs:
+                self._user_langs[user] = await self._profile_language(user)
+            if self._user_langs[user]:
+                return str(self._user_langs[user])
+        return str(self.hass.config.language or "en")
+
+    async def _profile_language(self, user_id: str) -> str | None:
+        """The language a user picked in their Home Assistant profile (frontend user data), None when unset."""
+        try:
+            from homeassistant.components.frontend.storage import async_user_store  # noqa: PLC0415
+
+            store = await async_user_store(self.hass, user_id)
+        except Exception:  # noqa: BLE001 — no frontend (tests), or its storage changed
+            return None
+        value = (store.data or {}).get("language")
+        if isinstance(value, dict):
+            value = value.get("language")
+        return str(value) if value else None
 
     def _at_home(self, person_state: str, sensor: str | None) -> bool:
         """At home: the presence entity's state when set and known (on, home), else the person's state."""
@@ -308,12 +370,15 @@ class NotifyHub:
         journal = data.get("journal")
         self.journal = [e for e in journal if isinstance(e, dict) and e.get("id")] if isinstance(journal, list) else []
         self._digest_sent = data.get("digest_sent")
+        read = data.get("read")
+        self._read = {str(k): str(v) for k, v in read.items()} if isinstance(read, dict) else {}
         if self._digest_sent is None:
             # A first start sends no digest for a time already passed today.
             self._digest_sent = self._last_digest_slot(dt_util.now())
         self._unsubs.append(async_track_time_interval(self.hass, self._async_tick, TICK))
         self._unsubs.append(self.hass.bus.async_listen(EVENT_ACTION, self._async_on_action))
         self.capture.async_sync()
+        self.features_load()
 
     @callback
     def async_options_updated(self) -> None:
@@ -323,16 +388,18 @@ class NotifyHub:
 
     async def async_unload(self) -> None:
         self.capture.async_stop()
+        self.features_unload()
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
         await self._store.async_save(self._data())
 
     def _data(self) -> dict[str, Any]:
-        return {"journal": self.journal[:MAX_JOURNAL], "digest_sent": self._digest_sent}
+        return {"journal": self.journal[:MAX_JOURNAL], "digest_sent": self._digest_sent, "read": self._read}
 
     def _changed(self) -> None:
         self._rev += 1
+        self.features_changed()
         self._store.async_delay_save(self._data, SAVE_DELAY)
         for listener in list(self._listeners):
             listener()
@@ -358,12 +425,21 @@ class NotifyHub:
         context: Context | None = None,
         found: dict[str, Any] | None = None,
         journal_only: bool = False,
+        actions: list[dict[str, Any]] | None = None,
+        image: str | None = None,
+        camera: str | None = None,
+        tag: str | None = None,
+        resolve_when: dict[str, Any] | str | None = None,
+        speak: bool | None = None,
+        translations: dict[str, dict[str, str]] | None = None,
+        summary: bool = False,
     ) -> dict[str, Any]:
         """Handle one notification; its journal entry (with its `status`) is returned.
 
         The source is resolved from `source` (else the caller found from `context`), unless `found` gives it already
         (a captured notification); its rule may force the priority and the people. `journal_only` (a capture rule):
-        kept in the journal and sent to nobody, like a muted source."""
+        kept in the journal and sent to nobody, like a muted source. The extras (buttons, image, tag, resolve_when,
+        voice, translations): see features.py; `summary` marks a burst's summary (never counted in a burst)."""
         now = dt_util.utcnow()
         src = found or resolve(self.hass, source, context)
         rule = self.source_rule(src["key"])
@@ -386,16 +462,33 @@ class NotifyHub:
             "data": data or {},
             "requested": list(people or []),
             "people": [],
+            "people_ids": [],
             "status": STATUS_DELIVERED,
         }
+        self.add_extras(
+            entry,
+            actions=actions,
+            tag=tag,
+            resolve_when=resolve_when,
+            speak=speak,
+            translations=translations,
+            summary=summary,
+        )
+        if image or camera:
+            entry["image"] = await self.async_image(entry["id"], image, camera)
         dedup = self.dedup
         if isinstance(rule.get("dedup_minutes"), int | float):
             dedup = timedelta(minutes=float(rule["dedup_minutes"]))
         # A muted source is kept quiet, but never its critical notifications (a leak, smoke…).
         if (rule.get("muted") or journal_only) and priority != PRIORITY_CRITICAL:
             entry["status"] = STATUS_MUTED
+        elif self.resolved_already(entry):
+            # Already true (the door closed meanwhile): nothing to say.
+            entry["status"] = STATUS_RESOLVED
         elif self._duplicate(entry, now, dedup):
             entry["status"] = STATUS_DUPLICATE
+        elif self.in_burst(entry, now):
+            entry["status"] = STATUS_BURST
         elif priority == PRIORITY_DIGEST:
             entry["status"] = STATUS_GROUPED
         elif priority == PRIORITY_CRITICAL:
@@ -404,6 +497,8 @@ class NotifyHub:
             entry["status"] = STATUS_HELD
         else:
             await self._send_normal(entry, people)
+        if entry.get("tag") and entry["status"] not in (STATUS_DUPLICATE, STATUS_MUTED, STATUS_RESOLVED):
+            self.replace_tagged(entry)
         self._record(entry)
         return entry
 
@@ -439,7 +534,7 @@ class NotifyHub:
         if entry["status"] == STATUS_DELIVERED:
             entry["status"] = STATUS_PENDING
             entry["stage"] = 0
-            entry["next"] = (dt_util.utcnow() + timedelta(minutes=self.escalation[0])).isoformat()
+            entry["next"] = (dt_util.utcnow() + timedelta(minutes=self.first_escalation())).isoformat()
 
     async def _deliver(
         self, entry: dict[str, Any], targets: list[dict[str, Any]], *, critical: bool = False, chosen: bool = False
@@ -454,24 +549,44 @@ class NotifyHub:
         if not targets:
             entry["status"] = STATUS_UNSUBSCRIBED
             return
+        later: list[str] = []
+        if not critical and not chosen and entry.get("priority") in (PRIORITY_ALERT, PRIORITY_INFO):
+            # The people in their own quiet hours (or "do not disturb") get it when they end.
+            rule = self.source_rule(entry.get("source_key") or "")
+            if not rule.get("ignore_quiet"):
+                later = [p["entity_id"] for p in targets if self.person_is_quiet(p)]
+                targets = [p for p in targets if p["entity_id"] not in later]
         reached: list[str] = []
+        ids: list[str] = []
         for person in targets:
             ok = False
+            lang = await self.language_of(person)
             for channel in person["channels"]:
-                ok = await self._call(channel, entry, critical=critical) or ok
+                ok = await self._call(channel, entry, critical=critical, lang=lang) or ok
             if ok:
                 reached.append(person["name"])
+                ids.append(person["entity_id"])
         entry["people"] = sorted(set(entry["people"]) | set(reached))
-        entry["status"] = STATUS_DELIVERED if reached else STATUS_FAILED
+        entry["people_ids"] = sorted(set(entry.get("people_ids") or []) | set(ids))
+        if later:
+            entry["later"] = sorted(set(entry.get("later") or []) | set(later))
+        if reached:
+            entry["status"] = STATUS_DELIVERED
+            await self.async_announce(entry)
+        else:
+            entry["status"] = STATUS_HELD if later else STATUS_FAILED
 
-    async def _call(self, channel: str, entry: dict[str, Any], *, critical: bool) -> bool:
+    async def _call(self, channel: str, entry: dict[str, Any], *, critical: bool, lang: str | None = None) -> bool:
         domain, _, service = channel.partition(".")
-        payload: dict[str, Any] = {"message": entry["message"]}
-        if entry["title"]:
-            payload["title"] = entry["title"]
+        title, message = self.localized(entry, lang)
+        payload: dict[str, Any] = {"message": message}
+        if title:
+            payload["title"] = title
         legacy = service not in (DOMAIN, SERVICE_SEND_MESSAGE) and self.hass.services.has_service(domain, service)
         if domain == "notify" and legacy:
-            payload["data"] = self._mobile_data(entry, critical=critical, mobile=service.startswith("mobile_app_"))
+            payload["data"] = self._mobile_data(
+                entry, critical=critical, mobile=service.startswith("mobile_app_"), lang=lang
+            )
         elif domain == "notify" and channel not in self._own_entities() and self.hass.states.get(channel) is not None:
             # A notify entity: `notify.send_message` takes a message and a title, no `data`.
             payload["entity_id"] = channel
@@ -489,13 +604,16 @@ class NotifyHub:
             SENDING.reset(token)
         return True
 
-    def _mobile_data(self, entry: dict[str, Any], *, critical: bool, mobile: bool) -> dict[str, Any]:
-        """The notification's `data`: the caller's, plus for the mobile apps a tag (replaces the same notification),
-        a group, the link, and for a critical one the critical sound and the Acknowledge button."""
+    def _mobile_data(
+        self, entry: dict[str, Any], *, critical: bool, mobile: bool, lang: str | None = None
+    ) -> dict[str, Any]:
+        """The notification's `data`: the caller's, plus for the mobile apps a tag (replaces the same notification:
+        the one given, else its id), a group, the link, the image, and the buttons — for a critical one the critical
+        sound and Acknowledge, then the buttons given to send, then "Remind me later" (critical and alert)."""
         data = dict(entry.get("data") or {})
         if not mobile:
             return data
-        data.setdefault("tag", entry["id"])
+        data.setdefault("tag", entry.get("tag") or entry["id"])
         if entry["source"]:
             data.setdefault("group", entry["source"])
         # The source's look (Android: the small icon and the accent of the notification).
@@ -507,6 +625,8 @@ class NotifyHub:
         if entry.get("url"):
             data.setdefault("url", entry["url"])
             data.setdefault("clickAction", entry["url"])
+        if entry.get("image"):
+            data.setdefault("image", entry["image"])
         if critical:
             data.setdefault(
                 "push", {"sound": {"name": "default", "critical": 1, "volume": 1.0}, "interruption-level": "critical"}
@@ -514,9 +634,27 @@ class NotifyHub:
             data.setdefault("ttl", 0)
             data.setdefault("priority", "high")
             data.setdefault("channel", "alarm_stream")
-            data.setdefault(
-                "actions", [{"action": f"{ACK_ACTION}_{entry['id']}", "title": text(self.hass, "acknowledge")}]
+        if "actions" not in data:
+            buttons: list[dict[str, Any]] = []
+            if critical:
+                buttons.append({"action": f"{ACK_ACTION}_{entry['id']}", "title": text(self.hass, "acknowledge", lang)})
+            for index, button in enumerate(entry.get(ATTR_ACTIONS) or []):
+                if button.get("uri"):
+                    buttons.append({"action": "URI", "title": button["title"], "uri": button["uri"]})
+                else:
+                    buttons.append({"action": f"{DO_ACTION}_{entry['id']}_{index}", "title": button["title"]})
+            snooze = critical or (
+                entry.get("priority") == PRIORITY_ALERT and self.options.get(CONF_SNOOZE_ALERTS, True)
             )
+            if snooze and len(buttons) < MAX_ACTIONS:
+                buttons.append(
+                    {
+                        "action": f"{SNOOZE_ACTION}_{entry['id']}",
+                        "title": text(self.hass, "snooze", lang, n=self.snooze_minutes),
+                    }
+                )
+            if buttons:
+                data["actions"] = buttons[:MAX_ACTIONS]
         return data
 
     def _record(self, entry: dict[str, Any]) -> None:
@@ -532,7 +670,8 @@ class NotifyHub:
         phones. The number acknowledged."""
         done = 0
         for entry in self.journal:
-            if entry["status"] != STATUS_PENDING or (entry_id and entry["id"] != entry_id):
+            critical_snoozed = entry["status"] == STATUS_SNOOZED and entry.get("priority") == PRIORITY_CRITICAL
+            if (entry["status"] != STATUS_PENDING and not critical_snoozed) or (entry_id and entry["id"] != entry_id):
                 continue
             entry["status"] = STATUS_ACKNOWLEDGED
             entry["acknowledged"] = dt_util.utcnow().isoformat()
@@ -540,6 +679,7 @@ class NotifyHub:
             entry.pop("next", None)
             done += 1
             await self._clear(entry)
+            self.fire("acknowledged", entry, by=by)
         if done:
             self._changed()
         return done
@@ -553,19 +693,30 @@ class NotifyHub:
                     continue
                 try:
                     await self.hass.services.async_call(
-                        domain, service, {"message": "clear_notification", "data": {"tag": entry["id"]}}, blocking=False
+                        domain,
+                        service,
+                        {"message": "clear_notification", "data": {"tag": entry.get("tag") or entry["id"]}},
+                        blocking=False,
                     )
                 except Exception:  # noqa: BLE001
                     _LOGGER.debug("Could not clear %s on %s", entry["id"], channel)
 
     async def _async_on_action(self, event: Event) -> None:
         action = str(event.data.get("action") or "")
+        if not action.startswith(("NOTIFY_HUB_",)):
+            return
+        user = event.context.user_id
+        name = None
+        if user and (found := await self.hass.auth.async_get_user(user)):
+            name = found.name
         if action.startswith(f"{ACK_ACTION}_"):
-            user = event.context.user_id
-            name = None
-            if user and (found := await self.hass.auth.async_get_user(user)):
-                name = found.name
             await self.async_acknowledge(action.removeprefix(f"{ACK_ACTION}_"), name)
+        elif action.startswith(f"{SNOOZE_ACTION}_"):
+            await self.async_snooze(action.removeprefix(f"{SNOOZE_ACTION}_"), None, name)
+        elif action.startswith(f"{DO_ACTION}_"):
+            entry_id, _, index = action.removeprefix(f"{DO_ACTION}_").rpartition("_")
+            if index.isdigit():
+                await self.async_press(entry_id, int(index), name, event.context)
 
     # ── The tick: quiet hours over, digests, escalation, retention ──────────
 
@@ -580,12 +731,14 @@ class NotifyHub:
             await self.async_send_digest()
             changed = True
         changed = await self._escalate(now) or changed
+        changed = await self.features_tick(now) or changed
         changed = self._prune(now) or changed
         if changed:
             self._changed()
 
     async def _release_held(self) -> bool:
-        held = [e for e in reversed(self.journal) if e["status"] == STATUS_HELD]
+        # Not the ones held for some people only (their own quiet hours): features_tick sends those.
+        held = [e for e in reversed(self.journal) if e["status"] == STATUS_HELD and not e.get("later")]
         for entry in held:
             entry["released"] = dt_util.utcnow().isoformat()
             await self._send_normal(entry, entry.get("requested") or None)
@@ -616,11 +769,12 @@ class NotifyHub:
             if not mine:
                 continue
             wanted.update(e["id"] for e in mine)
-            digest = self._digest(mine)
+            digest = self._digest(mine, await self.language_of(person))
             await self._deliver(digest, [person], chosen=True)
             if digest["status"] == STATUS_DELIVERED:
                 for entry in mine:
                     reached.setdefault(entry["id"], []).append(person["name"])
+                    entry["people_ids"] = sorted({*(entry.get("people_ids") or []), person["entity_id"]})
         if wanted and not reached:
             # Nobody reachable (no channel, or every channel failed): the notifications stay queued for the next
             # digest instead of being lost as "nobody".
@@ -639,14 +793,17 @@ class NotifyHub:
         self._changed()
         return sum(1 for e in waiting if e["id"] in reached)
 
-    def _digest(self, entries: list[dict[str, Any]]) -> dict[str, Any]:
-        """One digest message listing these notifications (the first DIGEST_LINES, the rest counted)."""
-        lines = [f"• {e['title']} — {e['message']}" if e["title"] else f"• {e['message']}" for e in entries]
+    def _digest(self, entries: list[dict[str, Any]], lang: str | None = None) -> dict[str, Any]:
+        """One digest message listing these notifications (the first DIGEST_LINES, the rest counted), in `lang`."""
+        lines = []
+        for e in entries:
+            title, message = self.localized(e, lang)
+            lines.append(f"• {title} — {message}" if title else f"• {message}")
         more = len(lines) - DIGEST_LINES
-        message = "\n".join(lines[:DIGEST_LINES]) + (f"\n{text(self.hass, 'more', n=more)}" if more > 0 else "")
+        message = "\n".join(lines[:DIGEST_LINES]) + (f"\n{text(self.hass, 'more', lang, n=more)}" if more > 0 else "")
         return {
             "id": uuid.uuid4().hex[:12],
-            "title": text(self.hass, "digest", n=len(entries)),
+            "title": text(self.hass, "digest", lang, n=len(entries)),
             "message": message,
             "priority": PRIORITY_DIGEST,
             "source": "",
@@ -655,6 +812,8 @@ class NotifyHub:
         }
 
     async def _escalate(self, now: datetime) -> bool:
+        if self.escalation_steps():
+            return await self.escalate_steps(now)
         changed = False
         first, second = self.escalation
         for entry in self.journal:
@@ -674,6 +833,7 @@ class NotifyHub:
                 if self.sms_service:
                     await self._call(self.sms_service, {**entry, "data": {}}, critical=False)
                     entry["sms"] = True
+            self.fire("escalated", entry, stage=stage)
         return changed
 
     def _prune(self, now: datetime) -> bool:
@@ -683,10 +843,12 @@ class NotifyHub:
             e
             for e in self.journal
             if dt_util.parse_datetime(e["time"]) >= limit
-            or e["status"] in (STATUS_PENDING, STATUS_HELD, STATUS_GROUPED)
+            or e["status"] in (STATUS_PENDING, STATUS_HELD, STATUS_GROUPED, STATUS_SNOOZED)
         ]
         if len(keep) == len(self.journal):
             return False
+        kept = {e["id"] for e in keep}
+        self.forget_images([e for e in self.journal if e["id"] not in kept])
         self.journal = keep
         return True
 

@@ -17,7 +17,8 @@
         "description": "Wybierz, co zmienić.",
         "menu_options": {
           "rules": "Reguły: godziny ciszy, duplikaty, podsumowania, eskalacja",
-          "sources": "Źródła: reguły dla integracji, przechwycone powiadomienia"
+          "sources": "Źródła: reguły dla integracji, przechwycone powiadomienia",
+          "extras": "Dodatki: przypomnienia, serie, głos, eskalacja etapami"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Każde przechwycone powiadomienie czeka tyle czasu i jest wysyłane tylko, jeśli nadal istnieje (0: od razu).",
           "capture_rules": "Lista reguł, wygrywa pierwsza pasująca: kind (repair lub persistent), domain, id (z * jako symbolem wieloznacznym, np. restart_required_*), następnie action (send, ignore, journal, digest), delay_minutes i topic (wspólny temat: ten sam incydent, wysłany raz)."
         }
+      },
+      "extras": {
+        "title": "Dodatki",
+        "description": "Przypomnienia, serie, komunikaty głosowe i eskalacja etapami. Także w kartach Reguły i Ustawienia panelu.",
+        "data": {
+          "snooze_minutes": "Przypomnij po",
+          "snooze_alerts": "Przycisk przypomnienia przy alertach",
+          "burst_count": "Próg serii",
+          "burst_minutes": "Okno serii",
+          "tts_engine": "Synteza mowy",
+          "tts_priorities": "Ogłaszane priorytety",
+          "speakers": "Głośniki",
+          "escalation_steps": "Etapy eskalacji",
+          "on_call_calendar": "Kalendarz dyżurów"
+        },
+        "data_description": {
+          "burst_count": "Powyżej tylu powiadomień z jednego źródła w oknie kolejne idą jako jedno podsumowanie (0: wyłączone).",
+          "speakers": "Lista speaker (media_player.… lub assist_satellite.…) z opcjonalną encją presence (czujnik pokoju): ogłasza, gdy pokój jest zajęty, a bez presence, gdy ktoś jest w domu.",
+          "escalation_steps": "Lista etapów zastępująca eskalację z kroku Reguły: after (minuty od poprzedniego etapu), people, channels (usługi notify), on_call (osoba wskazana w kalendarzu dyżurów).",
+          "on_call_calendar": "Tytuł bieżącego wydarzenia wskazuje osobę na dyżurze."
+        }
       }
     },
     "error": {
       "invalid_sources": "Nieprawidłowa reguła: sprawdź pola, priorytet, ikonę (mdi:…) i kolor (#rrggbb).",
-      "invalid_capture_rules": "Nieprawidłowa reguła przechwytywania: sprawdź kind, action, delay_minutes i topic."
+      "invalid_capture_rules": "Nieprawidłowa reguła przechwytywania: sprawdź kind, action, delay_minutes i topic.",
+      "invalid_speakers": "Nieprawidłowe głośniki: każdy element wymaga speaker (media_player.… lub assist_satellite.…).",
+      "invalid_steps": "Nieprawidłowe etapy eskalacji: każdy etap wymaga after (minuty)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Krytyczne do potwierdzenia"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Tryb nieobecności"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Dane",
           "description": "Dodatkowe dane dla usług notify (opcje aplikacji mobilnej)."
+        },
+        "actions": {
+          "name": "Przyciski",
+          "description": "Do 3 przycisków: tytuł z akcją (np. script.open_gate) i jej danymi albo uri (link)."
+        },
+        "image": {
+          "name": "Obraz",
+          "description": "Adres URL obrazu w powiadomieniu."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Kamera, której zrzut zrobiony przy wysyłce jest pokazany w powiadomieniu."
+        },
+        "tag": {
+          "name": "Znacznik",
+          "description": "Nowe powiadomienie z tym samym znacznikiem zastępuje poprzednie."
+        },
+        "resolve_when": {
+          "name": "Rozwiąż, gdy",
+          "description": "entity_id i state (domyślnie off): gdy spełnione, powiadomienie znika i eskalacja się kończy."
+        },
+        "speak": {
+          "name": "Ogłoś",
+          "description": "Ogłoś na głośnikach (domyślnie: wg priorytetu)."
+        },
+        "translations": {
+          "name": "Tłumaczenia",
+          "description": "Tytuł i treść dla każdego języka (np. fr: title, message); każdy dostaje swoje."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Wyślij podsumowanie",
       "description": "Wysyła teraz to, co czeka na podsumowanie."
+    },
+    "snooze": {
+      "name": "Przypomnij później",
+      "description": "Usuwa powiadomienie z telefonów i wysyła je ponownie później.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id powiadomienia."
+        },
+        "minutes": {
+          "name": "Minuty",
+          "description": "Domyślnie: czas ustawiony w opcjach."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Rozwiąż",
+      "description": "Oznacza powiadomienie jako rozwiązane: usunięte z telefonów, bez eskalacji, poza podsumowaniem.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id powiadomienia (domyślnie: wszystkie otwarte ze znacznikiem lub warunkiem)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub nie jest załadowany."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Powiadomienie potwierdzone",
+      "snoozed": "Powiadomienie odłożone",
+      "resolved": "Powiadomienie rozwiązane",
+      "escalated": "Powiadomienie eskalowane",
+      "action": "Naciśnięto przycisk powiadomienia"
+    },
+    "extra_fields": {
+      "source": "Źródło",
+      "priority": "Priorytet"
     }
   }
 }

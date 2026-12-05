@@ -1,6 +1,7 @@
-"""Config flow: one hub, nothing to ask. Options, in two steps: the rules (quiet hours, duplicates, digests,
-escalation — also in the panel's Rules and Settings tabs) and the sources (each source's rule as YAML, the captured
-notifications — also in the panel's Sources tab)."""
+"""Config flow: one hub, nothing to ask. Options, in three steps: the rules (quiet hours, duplicates, digests,
+escalation — also in the panel's Rules and Settings tabs), the sources (each source's rule as YAML, the captured
+notifications — also in the panel's Sources tab) and the extras (reminders, bursts, voice announcements, escalation
+in steps and the on-call calendar, as YAML — also in the panel's Rules and Settings tabs)."""
 
 from __future__ import annotations
 
@@ -11,6 +12,8 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -25,6 +28,8 @@ from homeassistant.helpers.selector import (
 from .capture import CAPTURE_RULES_SCHEMA
 from .const import (
     CONF_AWAY_MODE,
+    CONF_BURST_COUNT,
+    CONF_BURST_MINUTES,
     CONF_CAPTURE_DELAY,
     CONF_CAPTURE_GRACE,
     CONF_CAPTURE_PERSISTENT,
@@ -33,21 +38,34 @@ from .const import (
     CONF_DEDUP_MINUTES,
     CONF_DIGEST_TIMES,
     CONF_ESCALATION_MINUTES,
+    CONF_ESCALATION_STEPS,
+    CONF_ON_CALL_CALENDAR,
     CONF_QUIET_ENABLED,
     CONF_QUIET_END,
     CONF_QUIET_START,
     CONF_RETENTION_DAYS,
     CONF_SMS_SERVICE,
+    CONF_SNOOZE_ALERTS,
+    CONF_SNOOZE_MINUTES,
     CONF_SOURCES,
+    CONF_SPEAKERS,
+    CONF_TTS_ENGINE,
+    CONF_TTS_PRIORITIES,
+    DEFAULT_BURST_COUNT,
+    DEFAULT_BURST_MINUTES,
     DEFAULT_DEDUP_MINUTES,
     DEFAULT_DIGEST_TIMES,
     DEFAULT_ESCALATION_MINUTES,
     DEFAULT_QUIET_END,
     DEFAULT_QUIET_START,
     DEFAULT_RETENTION_DAYS,
+    DEFAULT_SNOOZE_MINUTES,
+    DEFAULT_TTS_PRIORITIES,
     DOMAIN,
+    PRIORITIES,
     TITLE,
 )
+from .features import SPEAKERS_SCHEMA, STEPS_SCHEMA
 from .hub import parse_time
 from .sources import SOURCES_SCHEMA, clean_sources
 
@@ -89,7 +107,79 @@ class NotifyHubConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class NotifyHubOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["rules", "sources"])
+        return self.async_show_menu(step_id="init", menu_options=["rules", "sources", "extras"])
+
+    async def async_step_extras(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Reminders, bursts, voice announcements (speakers as YAML), escalation in steps (YAML) and on-call."""
+        errors: dict[str, str] = {}
+        current = self.config_entry.options
+        if user_input is not None:
+            try:
+                speakers = SPEAKERS_SCHEMA(user_input.get(CONF_SPEAKERS) or [])
+            except vol.Invalid:
+                errors[CONF_SPEAKERS] = "invalid_speakers"
+            try:
+                steps = STEPS_SCHEMA(user_input.get(CONF_ESCALATION_STEPS) or [])
+            except vol.Invalid:
+                errors[CONF_ESCALATION_STEPS] = "invalid_steps"
+            if not errors:
+                data = {
+                    **current,
+                    CONF_SNOOZE_MINUTES: int(user_input[CONF_SNOOZE_MINUTES]),
+                    CONF_SNOOZE_ALERTS: bool(user_input[CONF_SNOOZE_ALERTS]),
+                    CONF_BURST_COUNT: int(user_input[CONF_BURST_COUNT]),
+                    CONF_BURST_MINUTES: int(user_input[CONF_BURST_MINUTES]),
+                    CONF_TTS_ENGINE: user_input.get(CONF_TTS_ENGINE),
+                    CONF_TTS_PRIORITIES: list(user_input.get(CONF_TTS_PRIORITIES) or []),
+                    CONF_SPEAKERS: speakers,
+                    CONF_ESCALATION_STEPS: steps,
+                    CONF_ON_CALL_CALENDAR: user_input.get(CONF_ON_CALL_CALENDAR),
+                }
+                for key in (CONF_TTS_ENGINE, CONF_SPEAKERS, CONF_ESCALATION_STEPS, CONF_ON_CALL_CALENDAR):
+                    if not data[key]:
+                        data.pop(key)
+                return self.async_create_entry(data=data)
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_SNOOZE_MINUTES, default=int(current.get(CONF_SNOOZE_MINUTES, DEFAULT_SNOOZE_MINUTES))
+                ): _minutes(1, 1440),
+                vol.Required(
+                    CONF_SNOOZE_ALERTS, default=bool(current.get(CONF_SNOOZE_ALERTS, True))
+                ): BooleanSelector(),
+                vol.Required(
+                    CONF_BURST_COUNT, default=int(current.get(CONF_BURST_COUNT, DEFAULT_BURST_COUNT))
+                ): NumberSelector(NumberSelectorConfig(min=0, max=100, step=1, mode=NumberSelectorMode.BOX)),
+                vol.Required(
+                    CONF_BURST_MINUTES, default=int(current.get(CONF_BURST_MINUTES, DEFAULT_BURST_MINUTES))
+                ): _minutes(1, 120),
+                vol.Optional(
+                    CONF_TTS_ENGINE, description={"suggested_value": current.get(CONF_TTS_ENGINE)}
+                ): EntitySelector(EntitySelectorConfig(domain="tts")),
+                vol.Optional(
+                    CONF_TTS_PRIORITIES,
+                    default=list(current.get(CONF_TTS_PRIORITIES, list(DEFAULT_TTS_PRIORITIES))),
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=list(PRIORITIES),
+                        multiple=True,
+                        translation_key="priority",
+                        mode=SelectSelectorMode.LIST,
+                    )
+                ),
+                vol.Optional(
+                    CONF_SPEAKERS, description={"suggested_value": list(current.get(CONF_SPEAKERS) or [])}
+                ): ObjectSelector(),
+                vol.Optional(
+                    CONF_ESCALATION_STEPS,
+                    description={"suggested_value": list(current.get(CONF_ESCALATION_STEPS) or [])},
+                ): ObjectSelector(),
+                vol.Optional(
+                    CONF_ON_CALL_CALENDAR, description={"suggested_value": current.get(CONF_ON_CALL_CALENDAR)}
+                ): EntitySelector(EntitySelectorConfig(domain="calendar")),
+            }
+        )
+        return self.async_show_form(step_id="extras", data_schema=schema, errors=errors)
 
     async def async_step_sources(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Each source's rule, as YAML (same fields as the panel's Sources tab), and the captured notifications."""

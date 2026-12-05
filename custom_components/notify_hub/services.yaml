@@ -40,9 +40,54 @@ send:
     data:
       selector:
         object:
+    actions:
+      example: '[{"title": "Open the gate", "action": "script.open_gate"}]'
+      selector:
+        object:
+    image:
+      example: "/local/doorbell.jpg"
+      selector:
+        text:
+    camera:
+      selector:
+        entity:
+          domain: camera
+    tag:
+      example: "washing_machine"
+      selector:
+        text:
+    resolve_when:
+      example: '{"entity_id": "binary_sensor.garage_door", "state": "off"}'
+      selector:
+        object:
+    speak:
+      selector:
+        boolean:
+    translations:
+      example: '{"fr": {"title": "Fuite", "message": "Fuite dans la cuisine"}}'
+      selector:
+        object:
 acknowledge:
   fields:
     id:
       selector:
         text:
 send_digest:
+snooze:
+  fields:
+    id:
+      required: true
+      selector:
+        text:
+    minutes:
+      selector:
+        number:
+          min: 1
+          max: 1440
+          unit_of_measurement: min
+          mode: box
+resolve:
+  fields:
+    id:
+      selector:
+        text:

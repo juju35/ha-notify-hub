@@ -1,8 +1,9 @@
 """The hub as a notify target, for the integrations that only know how to call a notify service.
 
 - `notify.notify_hub`, a notify action (the legacy kind most integrations pick from a list of `notify.*` services):
-  `message`, `title`, `target` (people) and `data`, whose `priority`, `topic`, `source`, `url` and `people` keys are
-  the hub's, the rest going to the phones as is;
+  `message`, `title`, `target` (people) and `data`, whose `priority`, `topic`, `source`, `url`, `people` keys and the
+  extras of `notify_hub.send` (`actions`, `image`, `camera`, `tag`, `resolve_when`, `speak`, `translations`) are the
+  hub's, the rest going to the phones as is;
 - the `notify.notify_hub` entity, for `notify.send_message` (message and title only).
 
 Both go through `notify_hub.send`'s rules; the source is found from the integration that called (see sources.py).
@@ -10,6 +11,7 @@ Both go through `notify_hub.send`'s rules; the source is found from the integrat
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -34,6 +36,8 @@ from .const import (
     TITLE,
 )
 from .hub import NotifyHub
+
+_LOGGER = logging.getLogger(__name__)
 
 NOTIFY_SERVICE = DOMAIN  # notify.notify_hub
 ATTR_TARGET = "target"
@@ -61,6 +65,7 @@ def async_register_notify_service(hass: HomeAssistant, hub: NotifyHub) -> None:
         priority = str(data.pop(ATTR_PRIORITY, PRIORITY_INFO)).lower()
         people = call.data.get(ATTR_TARGET) or cv.ensure_list(data.pop(ATTR_PEOPLE, None) or [])
         data.pop(ATTR_PEOPLE, None)
+        extras = _extras(data)
         await hub.async_send(
             call.data[ATTR_MESSAGE],
             title=_str(call.data.get(ATTR_TITLE)),
@@ -71,9 +76,26 @@ def async_register_notify_service(hass: HomeAssistant, hub: NotifyHub) -> None:
             url=_str(data.pop(ATTR_URL, None)),
             data=data,
             context=call.context,
+            **extras,
         )
 
     hass.services.async_register("notify", NOTIFY_SERVICE, handle, LEGACY_SCHEMA)
+
+
+def _extras(data: dict[str, Any]) -> dict[str, Any]:
+    """The extras of send found in `data` (taken out of it), checked like send's; an invalid one is dropped."""
+    from . import EXTRA_FIELDS, EXTRA_KEYS  # noqa: PLC0415 — __init__ imports this module
+
+    out: dict[str, Any] = {}
+    for key in EXTRA_KEYS:
+        if key not in data:
+            continue
+        value = data.pop(key)
+        try:
+            out[key] = vol.Schema(EXTRA_FIELDS)({key: value})[key]
+        except vol.Invalid:
+            _LOGGER.warning("Notify Hub: %s ignored, not valid: %s", key, value)
+    return out
 
 
 def async_remove_notify_service(hass: HomeAssistant) -> None:

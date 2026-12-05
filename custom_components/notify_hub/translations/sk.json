@@ -17,7 +17,8 @@
         "description": "Vyberte, čo zmeniť.",
         "menu_options": {
           "rules": "Pravidlá: tiché hodiny, duplikáty, prehľady, eskalácia",
-          "sources": "Zdroje: pravidlá podľa integrácie, zachytené upozornenia"
+          "sources": "Zdroje: pravidlá podľa integrácie, zachytené upozornenia",
+          "extras": "Doplnky: pripomienky, nárazy, hlas, eskalácia v krokoch"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Každé zachytené upozornenie čaká takto dlho a odošle sa, len ak stále existuje (0: hneď).",
           "capture_rules": "Zoznam pravidiel, platí prvé zhodné: kind (repair alebo persistent), domain, id (s * ako zástupným znakom, napr. restart_required_*), potom action (send, ignore, journal, digest), delay_minutes a topic (spoločná téma: rovnaký incident, odoslaný raz)."
         }
+      },
+      "extras": {
+        "title": "Doplnky",
+        "description": "Pripomienky, nárazy, hlasové oznámenia a eskalácia v krokoch. Aj v kartách Pravidlá a Nastavenia panela.",
+        "data": {
+          "snooze_minutes": "Pripomenúť po",
+          "snooze_alerts": "Tlačidlo pripomienky pri výstrahách",
+          "burst_count": "Prah nárazu",
+          "burst_minutes": "Okno nárazu",
+          "tts_engine": "Prevod textu na reč",
+          "tts_priorities": "Oznamované priority",
+          "speakers": "Reproduktory",
+          "escalation_steps": "Kroky eskalácie",
+          "on_call_calendar": "Kalendár pohotovosti"
+        },
+        "data_description": {
+          "burst_count": "Nad tento počet upozornení jedného zdroja v okne idú ďalšie ako jedno zhrnutie (0: vypnuté).",
+          "speakers": "Zoznam speaker (media_player.… alebo assist_satellite.…) s voliteľnou entitou presence (senzor miestnosti): oznamuje, keď je miestnosť obsadená, bez presence, keď je niekto doma.",
+          "escalation_steps": "Zoznam krokov namiesto eskalácie z kroku Pravidlá: after (minúty od predchádzajúceho kroku), people, channels (služby notify), on_call (osoba z kalendára pohotovosti).",
+          "on_call_calendar": "Názov aktuálnej udalosti uvádza osobu v pohotovosti."
+        }
       }
     },
     "error": {
       "invalid_sources": "Neplatné pravidlo: skontrolujte polia, prioritu, ikonu (mdi:…) a farbu (#rrggbb).",
-      "invalid_capture_rules": "Neplatné pravidlo zachytávania: skontrolujte kind, action, delay_minutes a topic."
+      "invalid_capture_rules": "Neplatné pravidlo zachytávania: skontrolujte kind, action, delay_minutes a topic.",
+      "invalid_speakers": "Neplatné reproduktory: každá položka potrebuje speaker (media_player.… alebo assist_satellite.…).",
+      "invalid_steps": "Neplatné kroky eskalácie: každý krok potrebuje after (minúty)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Kritické na potvrdenie"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Režim neprítomnosti"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Údaje",
           "description": "Ďalšie údaje pre služby notify (možnosti mobilnej aplikácie)."
+        },
+        "actions": {
+          "name": "Tlačidlá",
+          "description": "Až 3 tlačidlá: názov s akciou (napr. script.open_gate) a jej údajmi, alebo uri (odkaz)."
+        },
+        "image": {
+          "name": "Obrázok",
+          "description": "URL obrázka v upozornení."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Kamera, ktorej snímka urobená pri odoslaní sa zobrazí v upozornení."
+        },
+        "tag": {
+          "name": "Značka",
+          "description": "Nové upozornenie s rovnakou značkou nahradí predchádzajúce."
+        },
+        "resolve_when": {
+          "name": "Vyriešiť, keď",
+          "description": "entity_id a state (predvolene off): po splnení sa upozornenie vymaže a eskalácia skončí."
+        },
+        "speak": {
+          "name": "Oznámiť",
+          "description": "Oznámiť na reproduktoroch (predvolene: podľa priority)."
+        },
+        "translations": {
+          "name": "Preklady",
+          "description": "Názov a správa pre každý jazyk (napr. fr: title, message); každý dostane svoj."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Odoslať prehľad",
       "description": "Pošle teraz to, čo čaká na prehľad."
+    },
+    "snooze": {
+      "name": "Pripomenúť neskôr",
+      "description": "Vymaže upozornenie z telefónov a neskôr ho pošle znova.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id upozornenia."
+        },
+        "minutes": {
+          "name": "Minúty",
+          "description": "Predvolene: čas z možností."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Vyriešiť",
+      "description": "Označí upozornenie ako vyriešené: vymazané z telefónov, bez eskalácie, mimo zhrnutia.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id upozornenia (predvolene: všetky otvorené so značkou alebo podmienkou)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub nie je načítaný."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Upozornenie potvrdené",
+      "snoozed": "Upozornenie odložené",
+      "resolved": "Upozornenie vyriešené",
+      "escalated": "Upozornenie eskalované",
+      "action": "Stlačené tlačidlo upozornenia"
+    },
+    "extra_fields": {
+      "source": "Zdroj",
+      "priority": "Priorita"
     }
   }
 }

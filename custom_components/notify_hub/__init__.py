@@ -11,31 +11,68 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    ATTR_ACTIONS,
+    ATTR_CAMERA,
     ATTR_DATA,
     ATTR_ID,
+    ATTR_IMAGE,
     ATTR_MESSAGE,
+    ATTR_MINUTES,
     ATTR_PEOPLE,
     ATTR_PRIORITY,
+    ATTR_RESOLVE_WHEN,
     ATTR_SOURCE,
+    ATTR_SPEAK,
+    ATTR_TAG,
     ATTR_TITLE,
     ATTR_TOPIC,
+    ATTR_TRANSLATIONS,
     ATTR_URL,
     DOMAIN,
+    MAX_ACTIONS,
     PRIORITIES,
     PRIORITY_INFO,
     SERVICE_ACKNOWLEDGE,
+    SERVICE_RESOLVE,
     SERVICE_SEND,
     SERVICE_SEND_DIGEST,
+    SERVICE_SNOOZE,
 )
 from .hub import NotifyHub
 from .notify import async_register_notify_service, async_remove_notify_service
 from .panel import async_register_panel, async_remove_card, async_unregister_panel
 from .websocket import async_register_websocket
 
-PLATFORMS = [Platform.NOTIFY, Platform.SENSOR]
+PLATFORMS = [Platform.NOTIFY, Platform.SENSOR, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type NotifyHubConfigEntry = ConfigEntry[NotifyHub]
+
+# The extras of send (features.py), shared with notify.notify_hub's data.
+ACTION_SCHEMA = vol.Schema(
+    {
+        vol.Required("title"): cv.string,
+        vol.Exclusive("action", "do"): cv.string,
+        vol.Exclusive("uri", "do"): cv.string,
+        vol.Optional("data"): dict,
+    }
+)
+RESOLVE_WHEN_SCHEMA = vol.Any(
+    cv.entity_id,
+    vol.Schema({vol.Required("entity_id"): cv.entity_id, vol.Optional("state"): vol.Any(cv.string, [cv.string])}),
+)
+EXTRA_FIELDS = {
+    vol.Optional(ATTR_ACTIONS): vol.All(cv.ensure_list, [ACTION_SCHEMA], vol.Length(max=MAX_ACTIONS)),
+    vol.Optional(ATTR_IMAGE): cv.string,
+    vol.Optional(ATTR_CAMERA): cv.entity_domain("camera"),
+    vol.Optional(ATTR_TAG): cv.string,
+    vol.Optional(ATTR_RESOLVE_WHEN): RESOLVE_WHEN_SCHEMA,
+    vol.Optional(ATTR_SPEAK): cv.boolean,
+    vol.Optional(ATTR_TRANSLATIONS): {
+        cv.string: {vol.Optional("title"): cv.string, vol.Optional("message"): cv.string}
+    },
+}
+EXTRA_KEYS = (ATTR_ACTIONS, ATTR_IMAGE, ATTR_CAMERA, ATTR_TAG, ATTR_RESOLVE_WHEN, ATTR_SPEAK, ATTR_TRANSLATIONS)
 
 SEND_SCHEMA = vol.Schema(
     {
@@ -47,9 +84,17 @@ SEND_SCHEMA = vol.Schema(
         vol.Optional(ATTR_PEOPLE): vol.All(cv.ensure_list, [cv.string]),
         vol.Optional(ATTR_URL): cv.string,
         vol.Optional(ATTR_DATA): dict,
+        **EXTRA_FIELDS,
     }
 )
 ACK_SCHEMA = vol.Schema({vol.Optional(ATTR_ID): cv.string})
+SNOOZE_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_ID): cv.string,
+        vol.Optional(ATTR_MINUTES): vol.All(vol.Coerce(float), vol.Range(min=1, max=1440)),
+    }
+)
+RESOLVE_SCHEMA = vol.Schema({vol.Optional(ATTR_ID): cv.string})
 
 
 def hub_of(hass: HomeAssistant) -> NotifyHub:
@@ -75,6 +120,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             url=data.get(ATTR_URL),
             data=data.get(ATTR_DATA),
             context=call.context,
+            **{key: data[key] for key in EXTRA_KEYS if key in data},
         )
         return {
             "id": entry["id"],
@@ -91,12 +137,29 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def send_digest(call: ServiceCall) -> ServiceResponse:
         return {"sent": await hub_of(hass).async_send_digest()}
 
+    async def _user(call: ServiceCall) -> str | None:
+        user = await hass.auth.async_get_user(call.context.user_id) if call.context.user_id else None
+        return user.name if user else None
+
+    async def snooze(call: ServiceCall) -> ServiceResponse:
+        done = await hub_of(hass).async_snooze(call.data[ATTR_ID], call.data.get(ATTR_MINUTES), await _user(call))
+        return {"snoozed": done}
+
+    async def resolve(call: ServiceCall) -> ServiceResponse:
+        return {"resolved": await hub_of(hass).async_resolve(call.data.get(ATTR_ID), await _user(call))}
+
     hass.services.async_register(DOMAIN, SERVICE_SEND, send, SEND_SCHEMA, supports_response=SupportsResponse.OPTIONAL)
     hass.services.async_register(
         DOMAIN, SERVICE_ACKNOWLEDGE, acknowledge, ACK_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     hass.services.async_register(
         DOMAIN, SERVICE_SEND_DIGEST, send_digest, vol.Schema({}), supports_response=SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_SNOOZE, snooze, SNOOZE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_RESOLVE, resolve, RESOLVE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     async_register_websocket(hass)
     return True

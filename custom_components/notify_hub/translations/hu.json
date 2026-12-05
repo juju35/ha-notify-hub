@@ -17,7 +17,8 @@
         "description": "Válassza ki, mit módosít.",
         "menu_options": {
           "rules": "Szabályok: csendes órák, ismétlődések, összefoglalók, eszkaláció",
-          "sources": "Források: integrációnkénti szabályok, elfogott értesítések"
+          "sources": "Források: integrációnkénti szabályok, elfogott értesítések",
+          "extras": "Extrák: emlékeztetők, hullámok, hang, lépcsőzetes eszkaláció"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Minden rögzített értesítés ennyit vár, és csak akkor megy ki, ha még megvan (0: azonnal).",
           "capture_rules": "Szabályok listája, az első egyező érvényes: kind (repair vagy persistent), domain, id (* helyettesítővel, pl. restart_required_*), majd action (send, ignore, journal, digest), delay_minutes és topic (közös téma: ugyanaz az eset, egyszer küldve)."
         }
+      },
+      "extras": {
+        "title": "Extrák",
+        "description": "Emlékeztetők, hullámok, hangbemondások és lépcsőzetes eszkaláció. A panel Szabályok és Beállítások lapján is.",
+        "data": {
+          "snooze_minutes": "Emlékeztetés ennyi idő múlva",
+          "snooze_alerts": "Emlékeztető gomb a riasztásokon",
+          "burst_count": "Hullámküszöb",
+          "burst_minutes": "Hullámablak",
+          "tts_engine": "Szövegfelolvasás",
+          "tts_priorities": "Bemondott prioritások",
+          "speakers": "Hangszórók",
+          "escalation_steps": "Eszkalációs lépések",
+          "on_call_calendar": "Ügyeleti naptár"
+        },
+        "data_description": {
+          "burst_count": "Egy forrás ennyi értesítése felett az ablakon belül a következők egyetlen összefoglalóként mennek ki (0: ki).",
+          "speakers": "speaker (media_player.… vagy assist_satellite.…) elemek listája opcionális presence entitással (a szoba érzékelője): bemond, ha a szoba foglalt, presence nélkül pedig, ha valaki otthon van.",
+          "escalation_steps": "Lépések listája a Szabályok lépés eszkalációja helyett: after (percek az előző lépés óta), people, channels (notify szolgáltatások), on_call (az ügyeleti naptárban megnevezett személy).",
+          "on_call_calendar": "Az aktuális esemény címe megnevezi az ügyeletest."
+        }
       }
     },
     "error": {
       "invalid_sources": "Érvénytelen szabály: ellenőrizze a mezőket, a prioritást, az ikont (mdi:…) és a színt (#rrggbb).",
-      "invalid_capture_rules": "Érvénytelen rögzítési szabály: ellenőrizze a kind, action, delay_minutes és topic mezőket."
+      "invalid_capture_rules": "Érvénytelen rögzítési szabály: ellenőrizze a kind, action, delay_minutes és topic mezőket.",
+      "invalid_speakers": "Érvénytelen hangszórók: minden elemhez kell egy speaker (media_player.… vagy assist_satellite.…).",
+      "invalid_steps": "Érvénytelen eszkalációs lépések: minden lépéshez kell after (perc)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Nyugtázandó kritikus"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Távollét mód"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Adatok",
           "description": "További adatok a notify szolgáltatásoknak (mobilalkalmazás beállításai)."
+        },
+        "actions": {
+          "name": "Gombok",
+          "description": "Legfeljebb 3 gomb: cím egy művelettel (pl. script.open_gate) és annak adataival, vagy egy uri (hivatkozás)."
+        },
+        "image": {
+          "name": "Kép",
+          "description": "Az értesítésben megjelenő kép URL-je."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Kamera, amelynek küldéskor készült pillanatképe megjelenik az értesítésben."
+        },
+        "tag": {
+          "name": "Címke",
+          "description": "Az azonos címkéjű új értesítés lecseréli az előzőt."
+        },
+        "resolve_when": {
+          "name": "Megoldva, ha",
+          "description": "entity_id és state (alapértelmezés off): ha teljesül, az értesítés törlődik és az eszkaláció leáll."
+        },
+        "speak": {
+          "name": "Bemondás",
+          "description": "Bemondás a hangszórókon (alapértelmezés: prioritás szerint)."
+        },
+        "translations": {
+          "name": "Fordítások",
+          "description": "Cím és üzenet nyelvenként (pl. fr: title, message); mindenki a sajátját kapja."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Összefoglaló küldése",
       "description": "Most elküldi, ami az összefoglalóra vár."
+    },
+    "snooze": {
+      "name": "Emlékeztess később",
+      "description": "Törli az értesítést a telefonokról, és később újra elküldi.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Az értesítés azonosítója."
+        },
+        "minutes": {
+          "name": "Perc",
+          "description": "Alapértelmezés: a beállításokban megadott idő."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Megoldás",
+      "description": "Megoldottnak jelöli az értesítést: törölve a telefonokról, nincs eszkaláció, kimarad az összefoglalóból.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Az értesítés azonosítója (alapértelmezés: minden nyitott, címkével vagy feltétellel)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "A Notify Hub nincs betöltve."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Értesítés nyugtázva",
+      "snoozed": "Értesítés elhalasztva",
+      "resolved": "Értesítés megoldva",
+      "escalated": "Értesítés eszkalálva",
+      "action": "Értesítés gombja megnyomva"
+    },
+    "extra_fields": {
+      "source": "Forrás",
+      "priority": "Prioritás"
     }
   }
 }

@@ -13,6 +13,8 @@ from homeassistant.core import HomeAssistant, callback
 from .capture import CAPTURE_RULES_SCHEMA
 from .const import (
     CONF_AWAY_MODE,
+    CONF_BURST_COUNT,
+    CONF_BURST_MINUTES,
     CONF_CAPTURE_DELAY,
     CONF_CAPTURE_GRACE,
     CONF_CAPTURE_PERSISTENT,
@@ -20,18 +22,28 @@ from .const import (
     CONF_CAPTURE_RULES,
     CONF_DEDUP_MINUTES,
     CONF_DIGEST_TIMES,
+    CONF_DND,
     CONF_ESCALATION_MINUTES,
+    CONF_ESCALATION_STEPS,
     CONF_EXCLUDED_PEOPLE,
     CONF_HIDE_HEADER,
+    CONF_LANGUAGES,
+    CONF_ON_CALL_CALENDAR,
     CONF_PEOPLE,
+    CONF_PERSON_QUIET,
     CONF_PRESENCE,
     CONF_QUIET_ENABLED,
     CONF_QUIET_END,
     CONF_QUIET_START,
     CONF_RETENTION_DAYS,
     CONF_SMS_SERVICE,
+    CONF_SNOOZE_ALERTS,
+    CONF_SNOOZE_MINUTES,
     CONF_SOURCES,
+    CONF_SPEAKERS,
     CONF_SUBSCRIPTIONS,
+    CONF_TTS_ENGINE,
+    CONF_TTS_PRIORITIES,
     DOMAIN,
     HIDE_HEADER_MODES,
     MAX_JOURNAL,
@@ -40,6 +52,7 @@ from .const import (
     PRIORITY_INFO,
     VERSION,
 )
+from .features import SPEAKERS_SCHEMA, STEPS_SCHEMA
 from .hub import NotifyHub, parse_time
 from .sources import SOURCES_SCHEMA, clean_sources, integrations
 
@@ -67,6 +80,18 @@ OPTION_SCHEMA = vol.Schema(
         vol.Optional(CONF_CAPTURE_GRACE): vol.All(vol.Coerce(int), vol.Range(min=0, max=120)),
         vol.Optional(CONF_CAPTURE_DELAY): vol.All(vol.Coerce(int), vol.Range(min=0, max=1440)),
         vol.Optional(CONF_CAPTURE_RULES): CAPTURE_RULES_SCHEMA,
+        vol.Optional(CONF_SNOOZE_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
+        vol.Optional(CONF_SNOOZE_ALERTS): bool,
+        vol.Optional(CONF_BURST_COUNT): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+        vol.Optional(CONF_BURST_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=1, max=120)),
+        vol.Optional(CONF_TTS_ENGINE): vol.Any(None, str),
+        vol.Optional(CONF_TTS_PRIORITIES): [vol.In(PRIORITIES)],
+        vol.Optional(CONF_SPEAKERS): SPEAKERS_SCHEMA,
+        vol.Optional(CONF_ESCALATION_STEPS): STEPS_SCHEMA,
+        vol.Optional(CONF_ON_CALL_CALENDAR): vol.Any(None, str),
+        vol.Optional(CONF_LANGUAGES): {str: vol.Any(None, str)},
+        vol.Optional(CONF_DND): {str: vol.Any(None, str)},
+        vol.Optional(CONF_PERSON_QUIET): {str: vol.Any(None, {vol.Optional("start"): str, vol.Optional("end"): str})},
     }
 )
 
@@ -80,7 +105,20 @@ def _hub(hass: HomeAssistant) -> NotifyHub | None:
 
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
-    for command in (ws_state, ws_acknowledge, ws_test, ws_digest, ws_save, ws_mine, ws_mine_save):
+    for command in (
+        ws_state,
+        ws_acknowledge,
+        ws_test,
+        ws_digest,
+        ws_save,
+        ws_mine,
+        ws_mine_save,
+        ws_mine_read,
+        ws_snooze,
+        ws_resolve,
+        ws_press,
+        ws_stats,
+    ):
         websocket_api.async_register_command(hass, command)
 
 
@@ -112,6 +150,10 @@ def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
             "sources": hub.sources(),
             "integrations": integrations(hass),
             "options": dict(hub.entry.options),
+            "on_call": (hub.on_call() or {}).get("name"),
+            "speakers_now": hub.speakers_now(),
+            "tts": hass.states.async_entity_ids("tts"),
+            "languages": sorted(_LANGUAGES),
         },
     )
 
@@ -191,11 +233,92 @@ def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         }
     if CONF_SOURCES in changes:
         changes[CONF_SOURCES] = clean_sources(changes[CONF_SOURCES])
+    for key in (CONF_LANGUAGES, CONF_DND):
+        if key in changes:
+            changes[key] = {person: value.strip() for person, value in changes[key].items() if (value or "").strip()}
+    if CONF_PERSON_QUIET in changes:
+        changes[CONF_PERSON_QUIET] = {
+            person: {
+                "start": parse_time(window["start"], "22:00").strftime("%H:%M"),
+                "end": parse_time(window["end"], "07:00").strftime("%H:%M"),
+            }
+            for person, window in changes[CONF_PERSON_QUIET].items()
+            if window and window.get("start") and window.get("end")
+        }
     options = {**hub.entry.options, **changes}
-    if not options.get(CONF_SMS_SERVICE):
-        options.pop(CONF_SMS_SERVICE, None)
+    for key in (CONF_SMS_SERVICE, CONF_TTS_ENGINE, CONF_ON_CALL_CALENDAR):
+        if not options.get(key):
+            options.pop(key, None)
     hass.config_entries.async_update_entry(hub.entry, options=options)
     connection.send_result(msg["id"], {"options": options})
+
+
+# The languages a person's notifications can be written in (the ones the hub's texts exist in).
+_LANGUAGES = (
+    "en", "fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro",
+    "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el",
+)  # fmt: skip
+
+
+async def _user_name(connection: websocket_api.ActiveConnection) -> str | None:
+    return connection.user.name if connection.user else None
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/snooze",
+        vol.Required("entry"): str,
+        vol.Optional("minutes"): vol.All(vol.Coerce(float), vol.Range(min=1, max=1440)),
+    }
+)
+@websocket_api.async_response
+async def ws_snooze(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    hub = _hub(hass)
+    if hub is None:
+        _not_loaded(connection, msg)
+        return
+    done = await hub.async_snooze(msg["entry"], msg.get("minutes"), await _user_name(connection))
+    connection.send_result(msg["id"], {"snoozed": done})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/resolve", vol.Required("entry"): str})
+@websocket_api.async_response
+async def ws_resolve(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    hub = _hub(hass)
+    if hub is None:
+        _not_loaded(connection, msg)
+        return
+    connection.send_result(msg["id"], {"resolved": await hub.async_resolve(msg["entry"], await _user_name(connection))})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/press", vol.Required("entry"): str, vol.Required("index"): vol.Coerce(int)}
+)
+@websocket_api.async_response
+async def ws_press(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A button of a notification, pressed in the panel: its action runs as on the phone."""
+    hub = _hub(hass)
+    if hub is None:
+        _not_loaded(connection, msg)
+        return
+    done = await hub.async_press(msg["entry"], msg["index"], await _user_name(connection), connection.context(msg))
+    connection.send_result(msg["id"], {"pressed": done})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/stats", vol.Optional("days", default=7): vol.All(int, vol.Range(min=1, max=90))}
+)
+@callback
+def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    hub = _hub(hass)
+    if hub is None:
+        _not_loaded(connection, msg)
+        return
+    connection.send_result(msg["id"], {**hub.stats(msg["days"]), "retention": hub.options.get(CONF_RETENTION_DAYS, 7)})
 
 
 # The most sources a person can turn off (far more than a home has; keeps a user from bloating the options).
@@ -219,6 +342,7 @@ def _mine(hub: NotifyHub, person: dict[str, Any] | None) -> dict[str, Any]:
         ],
         "priorities": list(OPTIONAL_PRIORITIES),
         "subscription": person["subscription"] if person else {"sources": [], "priorities": []},
+        "inbox": hub.inbox(person["entity_id"]) if person else {"items": [], "unread": 0},
     }
 
 
@@ -261,4 +385,20 @@ def ws_mine_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     if not subscriptions:
         options.pop(CONF_SUBSCRIPTIONS)
     hass.config_entries.async_update_entry(hub.entry, options=options)
+    connection.send_result(msg["id"], _mine(hub, hub.person_of_user(connection.user.id)))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mine/read"})
+@callback
+def ws_mine_read(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Any user: their inbox read up to now — only theirs."""
+    hub = _hub(hass)
+    if hub is None:
+        _not_loaded(connection, msg)
+        return
+    person = hub.person_of_user(connection.user.id)
+    if person is None:
+        connection.send_error(msg["id"], "no_person", "No person is linked to this user")
+        return
+    hub.mark_read(person["entity_id"])
     connection.send_result(msg["id"], _mine(hub, hub.person_of_user(connection.user.id)))

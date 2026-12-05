@@ -17,7 +17,8 @@
         "description": "Choisissez ce que vous voulez modifier.",
         "menu_options": {
           "rules": "Règles : heures calmes, doublons, résumés, relance",
-          "sources": "Sources : règles par intégration, notifications captées"
+          "sources": "Sources : règles par intégration, notifications captées",
+          "extras": "Extras : rappels, rafales, voix, escalade par étapes"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Chaque notification capturée attend ce délai et n'est envoyée que si elle est toujours là (0 : envoi immédiat).",
           "capture_rules": "Une liste de règles, la première qui correspond l'emporte : kind (repair ou persistent), domain, id (avec * comme joker, ex. restart_required_*), puis action (send, ignore, journal, digest), delay_minutes et topic (un sujet commun : même incident, envoyé une fois)."
         }
+      },
+      "extras": {
+        "title": "Extras",
+        "description": "Rappels, rafales, annonces vocales et escalade par étapes. Aussi dans les onglets Règles et Réglages du panneau.",
+        "data": {
+          "snooze_minutes": "Rappeler après",
+          "snooze_alerts": "Bouton de rappel sur les alertes",
+          "burst_count": "Seuil de rafale",
+          "burst_minutes": "Fenêtre de rafale",
+          "tts_engine": "Synthèse vocale",
+          "tts_priorities": "Priorités annoncées",
+          "speakers": "Haut-parleurs",
+          "escalation_steps": "Étapes d'escalade",
+          "on_call_calendar": "Calendrier d'astreinte"
+        },
+        "data_description": {
+          "burst_count": "Au-delà de ce nombre de notifications d'une même source dans la fenêtre, les suivantes partent en un seul résumé (0 : désactivé).",
+          "speakers": "Une liste de speaker (media_player.… ou assist_satellite.…) avec une entité presence facultative (le capteur de la pièce) : il annonce quand sa pièce est occupée, ou, sans presence, quand quelqu'un est à la maison.",
+          "escalation_steps": "Une liste d'étapes qui remplace l'escalade de l'étape Règles : after (minutes depuis l'étape précédente), people, channels (services notify), on_call (la personne nommée par le calendrier d'astreinte).",
+          "on_call_calendar": "Le titre de son événement en cours nomme la personne d'astreinte."
+        }
       }
     },
     "error": {
       "invalid_sources": "Règle invalide : vérifiez les champs, la priorité, l’icône (mdi:…) et la couleur (#rrggbb).",
-      "invalid_capture_rules": "Règle de capture invalide : vérifiez kind, action, delay_minutes et topic."
+      "invalid_capture_rules": "Règle de capture invalide : vérifiez kind, action, delay_minutes et topic.",
+      "invalid_speakers": "Haut-parleurs invalides : chaque élément doit avoir un speaker (media_player.… ou assist_satellite.…).",
+      "invalid_steps": "Étapes d'escalade invalides : chaque étape doit avoir after (minutes)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Critiques à acquitter"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Mode absence"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Données",
           "description": "Données passées aux services notify (options de l’app mobile)."
+        },
+        "actions": {
+          "name": "Boutons",
+          "description": "Jusqu'à 3 boutons : un titre avec une action (ex. script.open_gate) et ses données, ou une uri (un lien)."
+        },
+        "image": {
+          "name": "Image",
+          "description": "URL d'une image affichée dans la notification."
+        },
+        "camera": {
+          "name": "Caméra",
+          "description": "Caméra dont la capture, prise à l'envoi, est affichée dans la notification."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Une nouvelle notification avec le même tag remplace la précédente."
+        },
+        "resolve_when": {
+          "name": "Résoudre quand",
+          "description": "entity_id et state (par défaut off) : une fois vrai, la notification est effacée et l'escalade s'arrête."
+        },
+        "speak": {
+          "name": "Annoncer",
+          "description": "L'annoncer sur les haut-parleurs (par défaut : selon la priorité)."
+        },
+        "translations": {
+          "name": "Traductions",
+          "description": "Titre et message par langue (ex. fr : title, message) ; chacun reçoit la sienne."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Envoyer le résumé",
       "description": "Envoie maintenant ce qui attend le résumé."
+    },
+    "snooze": {
+      "name": "Rappeler plus tard",
+      "description": "Efface une notification des téléphones et la renvoie plus tard.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Identifiant de la notification."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Par défaut : le délai réglé dans les options."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Résoudre",
+      "description": "Marque une notification résolue : effacée des téléphones, plus d'escalade, retirée du résumé.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Identifiant de la notification (par défaut : toutes celles ouvertes avec un tag ou une condition)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub n’est pas chargé."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Notification acquittée",
+      "snoozed": "Notification reportée",
+      "resolved": "Notification résolue",
+      "escalated": "Notification escaladée",
+      "action": "Bouton de notification pressé"
+    },
+    "extra_fields": {
+      "source": "Source",
+      "priority": "Priorité"
     }
   }
 }

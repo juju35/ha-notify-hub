@@ -17,7 +17,8 @@
         "description": "Izaberite šta da promenite.",
         "menu_options": {
           "rules": "Pravila: tihi sati, duplikati, pregledi, ponavljanje",
-          "sources": "Izvori: pravila po integraciji, uhvaćena obaveštenja"
+          "sources": "Izvori: pravila po integraciji, uhvaćena obaveštenja",
+          "extras": "Dodaci: podsetnici, naleti, glas, eskalacija u koracima"
         }
       },
       "rules": {
@@ -63,11 +64,34 @@
           "capture_delay_minutes": "Svako uhvaćeno obaveštenje čeka toliko i šalje se samo ako još postoji (0: odmah).",
           "capture_rules": "Lista pravila, važi prvo koje odgovara: kind (repair ili persistent), domain, id (sa * kao džokerom, npr. restart_required_*), zatim action (send, ignore, journal, digest), delay_minutes i topic (zajednička tema: isti incident, poslato jednom)."
         }
+      },
+      "extras": {
+        "title": "Dodaci",
+        "description": "Podsetnici, naleti, glasovne najave i eskalacija u koracima. Takođe u karticama Pravila i Podešavanja panela.",
+        "data": {
+          "snooze_minutes": "Podseti posle",
+          "snooze_alerts": "Dugme podsetnika na upozorenjima",
+          "burst_count": "Prag naleta",
+          "burst_minutes": "Prozor naleta",
+          "tts_engine": "Pretvaranje teksta u govor",
+          "tts_priorities": "Najavljeni prioriteti",
+          "speakers": "Zvučnici",
+          "escalation_steps": "Koraci eskalacije",
+          "on_call_calendar": "Kalendar dežurstva"
+        },
+        "data_description": {
+          "burst_count": "Iznad ovog broja obaveštenja jednog izvora u prozoru, sledeća idu kao jedan pregled (0: isključeno).",
+          "speakers": "Lista speaker (media_player.… ili assist_satellite.…) sa opcionim presence entitetom (senzor sobe): najavljuje kada je soba zauzeta, ili bez presence kada je neko kod kuće.",
+          "escalation_steps": "Lista koraka umesto eskalacije iz koraka Pravila: after (minuti od prethodnog koraka), people, channels (notify usluge), on_call (osoba navedena u kalendaru dežurstva).",
+          "on_call_calendar": "Naslov tekućeg događaja imenuje dežurnu osobu."
+        }
       }
     },
     "error": {
       "invalid_sources": "Nevažeće pravilo: proverite polja, prioritet, ikonicu (mdi:…) i boju (#rrggbb).",
-      "invalid_capture_rules": "Nevažeće pravilo hvatanja: proverite kind, action, delay_minutes i topic."
+      "invalid_capture_rules": "Nevažeće pravilo hvatanja: proverite kind, action, delay_minutes i topic.",
+      "invalid_speakers": "Neispravni zvučnici: svaka stavka mora imati speaker (media_player.… ili assist_satellite.…).",
+      "invalid_steps": "Neispravni koraci eskalacije: svaki korak mora imati after (minuti)."
     }
   },
   "entity": {
@@ -86,6 +110,11 @@
       },
       "pending": {
         "name": "Kritična za potvrdu"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Režim odsustva"
       }
     }
   },
@@ -125,6 +154,34 @@
         "data": {
           "name": "Podaci",
           "description": "Dodatni podaci za notify usluge (opcije mobilne aplikacije)."
+        },
+        "actions": {
+          "name": "Dugmad",
+          "description": "Do 3 dugmeta: naslov sa akcijom (npr. script.open_gate) i njenim podacima, ili uri (link)."
+        },
+        "image": {
+          "name": "Slika",
+          "description": "URL slike prikazane u obaveštenju."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Kamera čiji snimak, načinjen pri slanju, se prikazuje u obaveštenju."
+        },
+        "tag": {
+          "name": "Oznaka",
+          "description": "Novo obaveštenje sa istom oznakom zamenjuje prethodno."
+        },
+        "resolve_when": {
+          "name": "Reši kada",
+          "description": "entity_id i state (podrazumevano off): kada je tačno, obaveštenje se briše i eskalacija prestaje."
+        },
+        "speak": {
+          "name": "Najavi",
+          "description": "Najavi na zvučnicima (podrazumevano: prema prioritetu)."
+        },
+        "translations": {
+          "name": "Prevodi",
+          "description": "Naslov i poruka po jeziku (npr. fr: title, message); svako dobija svoj."
         }
       }
     },
@@ -141,6 +198,30 @@
     "send_digest": {
       "name": "Pošalji pregled",
       "description": "Šalje sada ono što čeka pregled."
+    },
+    "snooze": {
+      "name": "Podseti kasnije",
+      "description": "Briše obaveštenje sa telefona i šalje ga ponovo kasnije.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id obaveštenja."
+        },
+        "minutes": {
+          "name": "Minuti",
+          "description": "Podrazumevano: vreme podešeno u opcijama."
+        }
+      }
+    },
+    "resolve": {
+      "name": "Reši",
+      "description": "Označava obaveštenje kao rešeno: obrisano sa telefona, bez eskalacije, van pregleda.",
+      "fields": {
+        "id": {
+          "name": "ID",
+          "description": "Id obaveštenja (podrazumevano: sva otvorena sa oznakom ili uslovom)."
+        }
+      }
     }
   },
   "selector": {
@@ -156,6 +237,19 @@
   "exceptions": {
     "not_loaded": {
       "message": "Notify Hub nije učitan."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "acknowledged": "Obaveštenje potvrđeno",
+      "snoozed": "Obaveštenje odloženo",
+      "resolved": "Obaveštenje rešeno",
+      "escalated": "Obaveštenje eskalirano",
+      "action": "Pritisnuto dugme obaveštenja"
+    },
+    "extra_fields": {
+      "source": "Izvor",
+      "priority": "Prioritet"
     }
   }
 }
