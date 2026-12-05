@@ -172,7 +172,8 @@ export var nhxRules = (panel, o, t) => `<section class="col"><h2>${nhpEsc(t.rem_
 
 export var NHX_STYLES = `
   .rowbtns { justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-  .row { grid-template-columns: 34px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 150px minmax(130px, auto); }
+  /* Same columns on every row (each row is its own grid): the last one fits Acknowledge + Later. */
+  .row { grid-template-columns: 34px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 140px 200px; }
   @media (max-width: 760px) { .row { grid-template-columns: 34px minmax(0, 1fr) auto; } }
   .txt.withimg { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; align-items: center; }
   .txt.withimg .thumb { grid-row: span 3; }

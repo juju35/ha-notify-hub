@@ -6,8 +6,11 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from homeassistant.core import HomeAssistant, ServiceCall
+import pytest
+from homeassistant.core import Context, HomeAssistant, ServiceCall
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
 
 from custom_components.notify_hub import device_trigger
@@ -307,3 +310,69 @@ async def test_device_triggers(hass: HomeAssistant, sent) -> None:
     device = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0]
     triggers = await device_trigger.async_get_triggers(hass, device.id)
     assert {t["type"] for t in triggers} == {"acknowledged", "snoozed", "resolved", "escalated", "action"}
+
+
+async def test_snoozed_alert_waits_for_the_end_of_the_quiet_hours(hass: HomeAssistant, sent, freezer) -> None:
+    people(hass)
+    freezer.move_to(dt_util.as_utc(dt_util.now().replace(hour=21, minute=50)))
+    await setup_hub(hass, quiet_enabled=True, quiet_start="22:00", quiet_end="07:00")
+    result = await send(hass, message="Freezer ajar", priority="alert")
+    await hass.services.async_call(DOMAIN, "snooze", {"id": result["id"]}, blocking=True)
+    await tick(hass, freezer, 31)
+    entry = hub_of(hass).journal[0]
+    assert entry["status"] == "held" and entry["requested"] == ["person.anne"]
+    assert len([d for d in to(sent, ANNE) if d["message"] == "Freezer ajar"]) == 1
+
+
+async def test_a_burst_over_is_not_joined(hass: HomeAssistant, sent, freezer) -> None:
+    people(hass)
+    await setup_hub(hass, **{CONF_BURST_COUNT: 2, "burst_minutes": 5})
+    for i in range(3):
+        await send(hass, message=f"m{i}", source="Frigate")
+    await tick(hass, freezer, 6)
+    result = await send(hass, message="later", source="Frigate")
+    assert result["status"] == "delivered"
+
+
+async def test_sms_step_only_sends_the_sms(hass: HomeAssistant, sent, freezer) -> None:
+    people(hass)
+    await setup_hub(hass, **{CONF_ESCALATION_STEPS: [{"after": 2, "channels": [SMS]}]})
+    await send(hass, message="Leak!", priority="critical", people=["person.anne"])
+    await tick(hass, freezer, 2.5)
+    assert to(sent, SMS) and not to(sent, BEN)
+
+
+async def test_private_notifications_are_not_announced(hass: HomeAssistant, sent) -> None:
+    people(hass)
+    spoken = record(hass, "tts", "speak")
+    await setup_hub(hass, **{CONF_TTS_ENGINE: "tts.cloud", CONF_SPEAKERS: [{"speaker": "media_player.kitchen"}]})
+    await send(hass, message="For Anne", priority="critical", people=["person.anne"])
+    await hass.async_block_till_done()
+    assert not spoken
+    await send(hass, message="For Anne, aloud", priority="critical", people=["person.anne"], speak=True)
+    await hass.async_block_till_done()
+    assert len(spoken) == 1
+
+
+async def test_buttons_with_an_action_need_an_admin(hass: HomeAssistant, sent, hass_read_only_user) -> None:
+    people(hass)
+    await setup_hub(hass)
+    data = {"message": "x", "actions": [{"title": "Go", "action": "script.go"}]}
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN, "send", data, blocking=True, context=Context(user_id=hass_read_only_user.id)
+        )
+    # A link is fine.
+    data["actions"] = [{"title": "See", "uri": "/x"}]
+    await hass.services.async_call(DOMAIN, "send", data, blocking=True, context=Context(user_id=hass_read_only_user.id))
+
+
+async def test_resolved_after_sending_still_counts_as_sent(hass: HomeAssistant, sent) -> None:
+    people(hass)
+    await setup_hub(hass)
+    hass.states.async_set("binary_sensor.door", "on")
+    await send(hass, message="Door open", resolve_when="binary_sensor.door")
+    hass.states.async_set("binary_sensor.door", "off")
+    await hass.async_block_till_done()
+    assert hub_of(hass).journal[0]["status"] == "resolved"
+    assert hass.states.get("sensor.notify_hub_sent_today").state == "1"

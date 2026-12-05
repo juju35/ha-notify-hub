@@ -114,6 +114,8 @@ SERVICE_SEND_MESSAGE = "send_message"  # notify.send_message: the notify entitie
 
 # The statuses that count as "handled" for the duplicate check (a failed or duplicate one does not block the next).
 _HANDLED = {STATUS_DELIVERED, STATUS_HELD, STATUS_GROUPED, STATUS_PENDING, STATUS_ACKNOWLEDGED, STATUS_SNOOZED}
+# A user's profile language is read again after this long (they may change it).
+LANGUAGE_CACHE = timedelta(hours=1)
 # Lines listed in a digest message; the rest are counted.
 DIGEST_LINES = 8
 
@@ -154,7 +156,8 @@ class NotifyHub(HubFeatures):
         self._rev = 0
         self._counts: tuple[tuple[int, str], dict[str, int]] | None = None
         self._read: dict[str, str] = {}  # {person: time} each person's inbox read up to
-        self._user_langs: dict[str, str | None] = {}  # {user id: language of their profile}
+        # {user id: (language of their profile, when it was read)}: read again after LANGUAGE_CACHE.
+        self._user_langs: dict[str, tuple[str | None, datetime]] = {}
         self.capture = Capture(self)
         HubFeatures.__init__(self)
 
@@ -285,10 +288,12 @@ class NotifyHub(HubFeatures):
             return str(person["language"])
         user = person.get("user_id") if person else None
         if user:
-            if user not in self._user_langs:
-                self._user_langs[user] = await self._profile_language(user)
-            if self._user_langs[user]:
-                return str(self._user_langs[user])
+            cached = self._user_langs.get(user)
+            now = dt_util.utcnow()
+            if cached is None or now - cached[1] > LANGUAGE_CACHE:
+                cached = self._user_langs[user] = (await self._profile_language(user), now)
+            if cached[0]:
+                return str(cached[0])
         return str(self.hass.config.language or "en")
 
     async def _profile_language(self, user_id: str) -> str | None:
@@ -386,6 +391,7 @@ class NotifyHub(HubFeatures):
     def async_options_updated(self) -> None:
         """The options changed: the captures follow them, the entities and the panel show them."""
         self.capture.async_sync()
+        self._user_langs.clear()
         self._changed()
 
     async def async_unload(self) -> None:
@@ -661,6 +667,7 @@ class NotifyHub(HubFeatures):
 
     def _record(self, entry: dict[str, Any]) -> None:
         self.journal.insert(0, entry)
+        self.forget_images(self.journal[MAX_JOURNAL:])
         del self.journal[MAX_JOURNAL:]
         self.hass.bus.async_fire(EVENT_SENT, {k: v for k, v in entry.items() if k != "data"})
         self._changed()
@@ -867,7 +874,10 @@ class NotifyHub(HubFeatures):
         for entry in self.journal:
             when = dt_util.parse_datetime(entry["time"])
             status = entry["status"]
-            if status in (STATUS_DELIVERED, STATUS_PENDING, STATUS_ACKNOWLEDGED) and when >= today:
+            went = status in (STATUS_DELIVERED, STATUS_PENDING, STATUS_ACKNOWLEDGED, STATUS_SNOOZED) or (
+                status == STATUS_RESOLVED and entry.get("people")
+            )
+            if went and when >= today:
                 sent += 1
             if status == STATUS_GROUPED:
                 grouped += 1

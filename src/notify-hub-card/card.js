@@ -123,6 +123,7 @@ export class NotifyHubCard extends HTMLElement {
 
   setConfig(config) {
     this._config = Object.assign({}, NH_DEFAULTS, config || {});
+    if (this._hass && this._config.mine && !this._mine) this._loadMine();
     if (this._hass) this._render();
   }
 

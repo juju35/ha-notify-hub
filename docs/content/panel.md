@@ -44,7 +44,7 @@ The integrations and automations that send notifications, how many in 7 days, an
 
 ## Statistics
 
-The last 7 or 30 days: how many notifications, how many critical ones and how fast they were acknowledged, the notifications per day and per priority, and each source's share. A noisy source — many alerts and infos a day — gets a **Send to the digest** button: one click and its messages arrive grouped.
+The last 7 or 30 days: how many notifications, how many critical ones and how fast they were acknowledged, the notifications per day and per priority, and each source's share. A noisy source — 3 alerts and infos a day or more on average — gets a **Send to the digest** button: one click and its messages arrive grouped.
 
 ![Statistics](shot:panel-stats|700)
 

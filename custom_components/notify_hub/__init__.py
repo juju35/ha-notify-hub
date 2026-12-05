@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.core import Context, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
@@ -97,6 +99,16 @@ SNOOZE_SCHEMA = vol.Schema(
 RESOLVE_SCHEMA = vol.Schema({vol.Optional(ATTR_ID): cv.string})
 
 
+async def check_actions(hass: HomeAssistant, context: Context, actions: list[dict[str, Any]] | None) -> None:
+    """Buttons that run an action are for the automations and the administrators: a button pressed by someone else
+    (an administrator on their phone) must not run what its author could not run."""
+    if not context.user_id or not any(b.get("action") for b in actions or []):
+        return
+    user = await hass.auth.async_get_user(context.user_id)
+    if user is None or not user.is_admin:
+        raise Unauthorized(context=context)
+
+
 def hub_of(hass: HomeAssistant) -> NotifyHub:
     """The loaded hub (single config entry)."""
     # async_entries + state, not async_loaded_entries: that one only exists since Home Assistant 2025.x, and the
@@ -110,6 +122,7 @@ def hub_of(hass: HomeAssistant) -> NotifyHub:
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def send(call: ServiceCall) -> ServiceResponse:
         data = dict(call.data)
+        await check_actions(hass, call.context, data.get(ATTR_ACTIONS))
         entry = await hub_of(hass).async_send(
             data.pop(ATTR_MESSAGE),
             title=data.get(ATTR_TITLE),

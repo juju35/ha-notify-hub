@@ -46,7 +46,7 @@ Home Assistant integration that puts **one hub in front of all your notification
 - **Sources** — each notification is filed under its integration, found by itself from the automation that sends it (or given as an integration, an entity or a text); per source: name, icon, color, forced priority, people, duplicate delay, quiet hours ignored, or muted (its critical notifications still go through)
 - **Captured notifications** (optional) — Home Assistant's persistent notifications and new repairs go through the hub too, filed under their integration
 - **Acknowledge** from the phone notification, the card or the panel: the notification is cleared on every phone
-- **Remind me later** — a *Later* button on the critical notifications and the alerts (phones, card, panel): cleared now, sent again after 30 minutes to the same people
+- **Remind me later** — a *Later* button on the phones for the critical notifications and the alerts (and on the card and the panel's journal for a critical one waiting): cleared now, sent again after 30 minutes to the same people — held if that falls in the quiet hours
 - **Buttons of your own** — up to 3 buttons per notification (`actions`): run a script or an action (open the gate) or open a link; pressed on a phone or in the panel, the answer is kept in the journal
 - **Image or camera snapshot** — `image` (a URL) or `camera` (a snapshot taken when it is sent) shown in the notification, the journal and the card
 - **Updated, not stacked** — a `tag`: a new notification with the same tag replaces the previous one (washing machine progress, a countdown)
@@ -145,7 +145,9 @@ data:
 ```
 
 - **Buttons**: a critical notification shows *Acknowledge* first, then your buttons, then *Later* while there is room (three in all). Pressed, the action runs with the user who pressed it, the notification is cleared everywhere (a critical one acknowledged) and the journal keeps the answer; a `notify_hub_action` event is fired.
-- **Snapshots** are saved in `www/notify_hub/` (served as `/local/notify_hub/<id>.jpg`) and deleted with their journal entry; when the snapshot fails, the camera's live picture is used.
+- **Snapshots** are saved in `www/notify_hub/` (served as `/local/notify_hub/<id>.jpg`) and deleted with their journal entry; when the snapshot fails, the camera's live picture is used. Like everything under `/local/`, a snapshot can be opened without signing in by whoever knows its address (a random id): leave `camera` out for cameras whose pictures must stay private.
+- **Who may add buttons that run an action**: automations, scripts and administrators; a call made by a user who is not an administrator is refused (links, `uri`, are allowed to anyone).
+- **Voice**: a notification sent to some `people` only is not said aloud, unless `speak: true`.
 - The extras are also read from `data` of `notify.notify_hub`.
 
 ### From other integrations: `notify.notify_hub`
@@ -195,16 +197,17 @@ speakers:                   # a speaker announces when its presence entity is on
     presence: binary_sensor.kitchen_presence
   - speaker: assist_satellite.hall
 escalation_steps:           # replaces the escalation of the Rules step when set
-  - after: 5                # minutes since the previous step
+  - after: 5                # minutes since the previous step; a step without people goes to everyone…
   - after: 5
     on_call: true           # the person named by the on-call calendar's current event
   - after: 10
-    channels: [notify.sms_gateway]
-    people: [person.alex]   # optional: these people (everyone when left out)
+    channels: [notify.sms_gateway]   # …unless it only has channels: then only those
+  - after: 10
+    people: [person.alex]   # only these people
 on_call_calendar: calendar.on_call
 ```
 
-Announcements are never made during the quiet hours, unless critical.
+Announcements are never made during the quiet hours, unless critical. A source is suggested for the digest in the **Statistics** tab when it sends 3 alerts and infos a day or more on average.
 
 ### Per person
 

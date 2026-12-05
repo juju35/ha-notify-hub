@@ -77,6 +77,8 @@ IMAGE_DIR = "notify_hub"  # under www/: served as /local/notify_hub/
 _COUNTED = {STATUS_DELIVERED, STATUS_PENDING, STATUS_HELD, STATUS_GROUPED, STATUS_ACKNOWLEDGED, STATUS_SNOOZED}
 # A resolve_when condition is followed this long; older notifications are left as they are.
 RESOLVE_FOR = timedelta(hours=24)
+# A source sending at least this many alerts and infos a day (on average) is suggested for the digest.
+NOISY_PER_DAY = 3
 # The inbox lists this many notifications.
 INBOX_SIZE = 50
 _ON = {STATE_ON, STATE_HOME, "true", "open", "occupied", "detected"}
@@ -358,8 +360,14 @@ class HubFeatures:
         for entry in due:
             entry.pop("next", None)
             ids = set(entry.get("people_ids") or [])
-            targets = [p for p in self._targets(None, present_only=False) if not ids or p["entity_id"] in ids]
             critical = entry.get("priority") == PRIORITY_CRITICAL
+            rule = self.source_rule(entry.get("source_key") or "")
+            if not critical and self.is_quiet(now) and not rule.get("ignore_quiet"):
+                # Back during the quiet hours: held for the same people until they end.
+                entry["status"] = STATUS_HELD
+                entry["requested"] = entry.get("requested") or sorted(ids)
+                continue
+            targets = [p for p in self._targets(None, present_only=False) if not ids or p["entity_id"] in ids]
             await self._deliver(entry, targets, critical=critical, chosen=True)
             if critical and entry["status"] == STATUS_DELIVERED:
                 entry["status"] = STATUS_PENDING
@@ -402,8 +410,12 @@ class HubFeatures:
     async def _release_later(self: NotifyHub, now: datetime) -> bool:
         changed = False
         everyone = {p["entity_id"]: p for p in self._targets(None, present_only=False)}
+        quiet = self.is_quiet(now)
         for entry in self.journal:
             if not entry.get("later") or entry["status"] not in (STATUS_HELD, STATUS_DELIVERED):
+                continue
+            if quiet and not self.source_rule(entry.get("source_key") or "").get("ignore_quiet"):
+                # Their own quiet hours are over, but the house's are not.
                 continue
             ready = [
                 everyone[i] for i in entry["later"] if i in everyone and not self.person_is_quiet(everyone[i], now)
@@ -449,9 +461,11 @@ class HubFeatures:
             if past.get("source_key") != entry["source_key"]:
                 continue
             if past["status"] == STATUS_BURST:
-                # Already in a burst: this one joins it.
-                entry["burst_until"] = past["burst_until"]
-                return True
+                if dt_util.parse_datetime(past["burst_until"]) > now:
+                    # A burst still going on: this one joins it.
+                    entry["burst_until"] = past["burst_until"]
+                    return True
+                continue
             if past["status"] in _COUNTED and not past.get("summary"):
                 seen += 1
                 first = when
@@ -490,7 +504,11 @@ class HubFeatures:
             return
         wanted = entry.get("speak")
         if wanted is None:
-            wanted = entry.get("priority") in (self.options.get(CONF_TTS_PRIORITIES) or list(DEFAULT_TTS_PRIORITIES))
+            # A notification meant for some people only is not said aloud in the rooms, unless asked (speak: true).
+            private = bool(entry.get("requested"))
+            wanted = not private and entry.get("priority") in (
+                self.options.get(CONF_TTS_PRIORITIES) or list(DEFAULT_TTS_PRIORITIES)
+            )
         if not wanted or (entry.get("priority") != PRIORITY_CRITICAL and self.is_quiet()):
             return
         speakers = self.speakers_now()
@@ -562,7 +580,9 @@ class HubFeatures:
                 continue
             step = steps[stage]
             names = list(step.get("people") or [])
-            targets = self._targets(names or None, present_only=False)
+            # Everyone, unless the step names people, the person on call, or only channels (an SMS step).
+            only_channels = bool(step.get("channels")) and not names and not step.get("on_call")
+            targets = [] if only_channels else self._targets(names or None, present_only=False)
             if step.get("on_call") and (person := self.on_call()):
                 targets = (
                     [person, *[p for p in targets if p["entity_id"] != person["entity_id"]]] if names else [person]
@@ -638,7 +658,7 @@ class HubFeatures:
             src["share"] = round(100 * src["count"] / total) if total else 0
             # Noisy: many alerts and infos a day, not already sent to the digest nor muted.
             src["suggest_digest"] = bool(
-                loud >= max(7, 2 * days) and rule.get("priority") != "digest" and not rule.get("muted")
+                loud >= NOISY_PER_DAY * days and rule.get("priority") != "digest" and not rule.get("muted")
             )
             src["icon"], src["color"] = rule.get("icon"), rule.get("color")
             src["priorities"] = dict(src["priorities"])

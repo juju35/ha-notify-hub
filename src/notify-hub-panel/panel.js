@@ -734,6 +734,7 @@ export class NotifyHubPanel extends HTMLElement {
         <label class="field"><span>${nhpEsc(t.sms)}</span><select data-key="sms_service"><option value="">${nhpEsc(t.sms_none)}</option>${services.map((s) => `<option value="${nhpEsc(s)}"${s === o.sms_service ? ' selected' : ''}>${nhpEsc(this._channel(s))}</option>`).join('')}</select></label>
         <div class="grid2"><label class="field"><span>${nhpEsc(t.esc_first)} (${nhpEsc(t.minutes)})</span><input type="number" min="1" max="240" data-key="esc0" value="${esc[0]}"></label>
         <label class="field"><span>${nhpEsc(t.esc_second)} (${nhpEsc(t.minutes)})</span><input type="number" min="1" max="240" data-key="esc1" value="${esc[1]}"></label></div>
+        ${(o.escalation_steps || []).length ? `<small>${nhpEsc(t.steps_help)}</small>` : ''}
         <label class="field"><span>${nhpEsc(t.retention)} (${nhpEsc(t.days)})</span><input type="number" min="1" max="90" data-key="retention_days" value="${nhpEsc(o.retention_days ?? 7)}"></label>
         ${this._saveBar(t)}
         ${this._switch('hide_header', t.hide_header, (o.hide_header || 'off') !== 'off', t.hide_header_help)}

@@ -60,12 +60,15 @@ def _str(value: Any) -> str | None:
 def async_register_notify_service(hass: HomeAssistant, hub: NotifyHub) -> None:
     """`notify.notify_hub`, while the hub is loaded."""
 
+    from . import check_actions  # noqa: PLC0415 — __init__ imports this module
+
     async def handle(call: ServiceCall) -> None:
         data = dict(call.data.get(ATTR_DATA) or {})
         priority = str(data.pop(ATTR_PRIORITY, PRIORITY_INFO)).lower()
         people = call.data.get(ATTR_TARGET) or cv.ensure_list(data.pop(ATTR_PEOPLE, None) or [])
         data.pop(ATTR_PEOPLE, None)
         extras = _extras(data)
+        await check_actions(hass, call.context, extras.get("actions"))
         await hub.async_send(
             call.data[ATTR_MESSAGE],
             title=_str(call.data.get(ATTR_TITLE)),
