@@ -286,10 +286,8 @@ async def ws_snooze(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/resolve", vol.Required("entry"): str})
 @websocket_api.async_response
 async def ws_resolve(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    hub = _hub(hass)
-    if hub is None:
-        _not_loaded(connection, msg)
-        return
+    if (hub := _hub(hass)) is None:
+        return _not_loaded(connection, msg)
     connection.send_result(msg["id"], {"resolved": await hub.async_resolve(msg["entry"], await _user_name(connection))})
 
 
@@ -314,10 +312,8 @@ async def ws_press(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
 )
 @callback
 def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    hub = _hub(hass)
-    if hub is None:
-        _not_loaded(connection, msg)
-        return
+    if (hub := _hub(hass)) is None:
+        return _not_loaded(connection, msg)
     connection.send_result(msg["id"], {**hub.stats(msg["days"]), "retention": hub.options.get(CONF_RETENTION_DAYS, 7)})
 
 
@@ -346,6 +342,21 @@ def _mine(hub: NotifyHub, person: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def _own_person(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> tuple[NotifyHub, dict[str, Any]] | None:
+    """The hub and the person linked to the connection's user; None (the error sent) when either is missing."""
+    hub = _hub(hass)
+    if hub is None:
+        _not_loaded(connection, msg)
+        return None
+    person = hub.person_of_user(connection.user.id)
+    if person is None:
+        connection.send_error(msg["id"], "no_person", "No person is linked to this user")
+        return None
+    return hub, person
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mine"})
 @callback
 def ws_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -367,14 +378,9 @@ def ws_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
 @callback
 def ws_mine_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Any user: save what the person linked to their account turned off — only theirs, never another person's."""
-    hub = _hub(hass)
-    if hub is None:
-        _not_loaded(connection, msg)
+    if (found := _own_person(hass, connection, msg)) is None:
         return
-    person = hub.person_of_user(connection.user.id)
-    if person is None:
-        connection.send_error(msg["id"], "no_person", "No person is linked to this user")
-        return
+    hub, person = found
     choice = {"sources": sorted(set(msg["sources"])), "priorities": sorted(set(msg["priorities"]))}
     subscriptions = dict(hub.entry.options.get(CONF_SUBSCRIPTIONS) or {})
     if choice["sources"] or choice["priorities"]:
@@ -392,13 +398,8 @@ def ws_mine_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 @callback
 def ws_mine_read(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Any user: their inbox read up to now — only theirs."""
-    hub = _hub(hass)
-    if hub is None:
-        _not_loaded(connection, msg)
+    if (found := _own_person(hass, connection, msg)) is None:
         return
-    person = hub.person_of_user(connection.user.id)
-    if person is None:
-        connection.send_error(msg["id"], "no_person", "No person is linked to this user")
-        return
+    hub, person = found
     hub.mark_read(person["entity_id"])
     connection.send_result(msg["id"], _mine(hub, hub.person_of_user(connection.user.id)))

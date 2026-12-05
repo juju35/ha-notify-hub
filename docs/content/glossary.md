@@ -1,6 +1,6 @@
 ---
 title: Words used
-order: 9
+order: 10
 icon: mdiAlphabeticalVariant
 subtitle: The words of this guide and of the panel, in plain language.
 ---
@@ -24,4 +24,10 @@ subtitle: The words of this guide and of the panel, in plain language.
 | **Muted** | A source kept in the journal but sent to nobody (critical ones still go through) | The garden watering |
 | **Away mode** | With nobody home, infos go to everyone instead of the digest | On during a weekend away |
 | **Channel** | Where a person receives: their phone's Companion app, or another notify service | `notify.mobile_app_alex_phone` |
+| **Later** | Remind me later: off the phones now, back after a delay (30 min by default) | The dishwasher salt, put off until you're in the kitchen |
+| **Resolved** | Over by itself: its condition came true, or a newer one with the same tag replaced it | The garage door closed |
+| **Tag** | A name that makes a new notification replace the previous one | `washing_machine` |
+| **Burst** | Many notifications of one source in a few minutes, sent as one summary | *12 more notifications from Frigate* |
+| **Do not disturb** | A person's own quiet: their alerts and infos wait | A phone's focus mode |
+| **On call** | The person named by the on-call calendar, for an escalation step | Alex this week |
 | **Captured** | Home Assistant's own notifications and repairs sent through the hub | "Restart required" after an update |

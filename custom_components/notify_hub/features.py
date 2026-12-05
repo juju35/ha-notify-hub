@@ -543,14 +543,18 @@ class HubFeatures:
                 return person
         return None
 
+    def due_pending(self: NotifyHub, now: datetime) -> list[dict[str, Any]]:
+        """The critical notifications waiting for an acknowledgement whose next escalation is due."""
+        return [
+            e
+            for e in self.journal
+            if e["status"] == STATUS_PENDING and e.get("next") and dt_util.parse_datetime(e["next"]) <= now
+        ]
+
     async def escalate_steps(self: NotifyHub, now: datetime) -> bool:
         steps = self.escalation_steps()
         changed = False
-        for entry in self.journal:
-            if entry["status"] != STATUS_PENDING or not entry.get("next"):
-                continue
-            if dt_util.parse_datetime(entry["next"]) > now:
-                continue
+        for entry in self.due_pending(now):
             stage = int(entry.get("stage", 0))
             changed = True
             if stage >= len(steps):

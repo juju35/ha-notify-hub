@@ -46,8 +46,20 @@ Home Assistant integration that puts **one hub in front of all your notification
 - **Sources** — each notification is filed under its integration, found by itself from the automation that sends it (or given as an integration, an entity or a text); per source: name, icon, color, forced priority, people, duplicate delay, quiet hours ignored, or muted (its critical notifications still go through)
 - **Captured notifications** (optional) — Home Assistant's persistent notifications and new repairs go through the hub too, filed under their integration
 - **Acknowledge** from the phone notification, the card or the panel: the notification is cleared on every phone
-- **Panel** (administrators) — journal with filters (by status or source), people and channels, rules, sources, settings and test buttons; a red badge on the sidebar entry while something waits for an acknowledgement; the top bar can be hidden (Settings tab), the tabs staying with the menu and the buttons
-- **Card** — today's figures and the latest notifications, with the Acknowledge button
+- **Remind me later** — a *Later* button on the critical notifications and the alerts (phones, card, panel): cleared now, sent again after 30 minutes to the same people
+- **Buttons of your own** — up to 3 buttons per notification (`actions`): run a script or an action (open the gate) or open a link; pressed on a phone or in the panel, the answer is kept in the journal
+- **Image or camera snapshot** — `image` (a URL) or `camera` (a snapshot taken when it is sent) shown in the notification, the journal and the card
+- **Updated, not stacked** — a `tag`: a new notification with the same tag replaces the previous one (washing machine progress, a countdown)
+- **Resolved by itself** — `resolve_when` (an entity and a state, *the garage door closed*): once true, the notification leaves the phones, stops escalating and leaves the digest; not sent at all when it already is
+- **Bursts summed up** — past 10 notifications of one source within 5 minutes, the next ones of that window are sent as one summary (never a critical one)
+- **Voice announcements** — critical notifications (or the priorities you choose) said on the speakers of the rooms where someone is (media players through a TTS engine, Assist satellites)
+- **Per person** — their own quiet hours or a *do not disturb* entity (a phone's focus sensor) hold their alerts and infos; their language for the buttons, the digest and the `translations` given to send (else their profile's)
+- **Escalation in steps** — any number of steps (who, which channel, after how long), with an **on-call calendar** naming who to wake
+- **Statistics** — a panel tab with the notifications per day, per priority and per source, the acknowledgement rate and time, and the noisy sources to send to the digest in one click
+- **Inbox** — each person's received notifications, unread ones marked, in *My notifications* and on the card (`mine: true`)
+- **Automations** — events and device triggers when a notification is acknowledged, snoozed, resolved, escalated or one of its buttons pressed; the away mode as a switch
+- **Panel** (administrators) — journal with filters (by status or source), people and channels, rules, sources, statistics, settings and test buttons; a red badge on the sidebar entry while something waits for an acknowledgement; the top bar can be hidden (Settings tab), the tabs staying with the menu and the buttons
+- **Card** — today's figures and the latest notifications, with the Acknowledge and Later buttons, or the user's own inbox
 - Animated illustrated header (bell ringing when something critical waits), light and dark
 - **Sensors** — sent today, grouped, held, duplicates avoided, to acknowledge
 - Journal kept across restarts (7 days by default)
@@ -109,6 +121,33 @@ data:
 
 The action returns the journal entry (`id`, `status`, `people`, `source`), so a script can wait for the acknowledgement.
 
+#### The extras of `notify_hub.send`
+
+```yaml
+action: notify_hub.send
+data:
+  message: "Someone is at the gate"
+  priority: alert
+  camera: camera.gate              # a snapshot taken now, shown in the notification (or image: <url>)
+  actions:                         # up to 3 buttons (the phones show three)
+    - title: Open the gate
+      action: script.open_gate     # any action, with its data
+      data: {}
+    - title: See the camera
+      uri: /lovelace/cameras       # a link opened on the phone
+  tag: gate                        # a new notification with this tag replaces this one
+  resolve_when:                    # cleared once true (not sent at all when it already is)
+    entity_id: binary_sensor.gate_open
+    state: "off"                   # default off; a list of states works too
+  speak: true                      # announce it on the speakers (default: by priority)
+  translations:                    # each person gets their language (default: message and title above)
+    fr: { title: "Portail", message: "Quelqu’un est au portail" }
+```
+
+- **Buttons**: a critical notification shows *Acknowledge* first, then your buttons, then *Later* while there is room (three in all). Pressed, the action runs with the user who pressed it, the notification is cleared everywhere (a critical one acknowledged) and the journal keeps the answer; a `notify_hub_action` event is fired.
+- **Snapshots** are saved in `www/notify_hub/` (served as `/local/notify_hub/<id>.jpg`) and deleted with their journal entry; when the snapshot fails, the camera's live picture is used.
+- The extras are also read from `data` of `notify.notify_hub`.
+
 ### From other integrations: `notify.notify_hub`
 
 Many integrations only ask for a **notify service** to send their alerts to. Pick **`notify.notify_hub`** there: their notifications then go through the hub's rules like any other, filed under the integration that sent them.
@@ -135,8 +174,47 @@ There is also a `notify.notify_hub` **entity**, for the integrations and automat
 | `notify_hub.send` | Sends a notification through the hub's rules |
 | `notify_hub.acknowledge` | Acknowledges one critical notification (`id`), or every pending one when left out; returns the number acknowledged |
 | `notify_hub.send_digest` | Sends the digest now; returns the number of notifications it grouped |
+| `notify_hub.snooze` | Remind me later: clears a notification (`id`) and sends it again after `minutes` (default 30) |
+| `notify_hub.resolve` | Resolves a notification (`id`): cleared from the phones, no more escalation, out of the digest; without `id`, every open one with a tag or a `resolve_when` |
 
-Each notification also fires a `notify_hub_notification` event with its journal entry.
+Each notification also fires a `notify_hub_notification` event with its journal entry, and `notify_hub_acknowledged`, `notify_hub_snoozed`, `notify_hub_resolved`, `notify_hub_escalated` and `notify_hub_action` follow what happens to it (id, title, message, priority, source, and who did it). The same five are **device triggers** of the Notify Hub device, optionally for one source or priority.
+
+### Reminders, bursts, voice and escalation in steps
+
+Set in the panel (**Rules**: reminder delay and bursts; **Routing**: the voice engine and the priorities announced) or in **Configure → Extras** (the speakers and the escalation steps, as YAML):
+
+```yaml
+snooze_minutes: 30          # the Later button
+snooze_alerts: true         # Later on the alerts too (always on the critical ones)
+burst_count: 10             # past this many notifications of one source within burst_minutes… (0: off)
+burst_minutes: 5            # …the next ones of the window are sent as one summary when it ends
+tts_engine: tts.home_assistant_cloud   # default: the first TTS entity
+tts_priorities: [critical]
+speakers:                   # a speaker announces when its presence entity is on, or, without one, when someone is home
+  - speaker: media_player.kitchen_speaker
+    presence: binary_sensor.kitchen_presence
+  - speaker: assist_satellite.hall
+escalation_steps:           # replaces the escalation of the Rules step when set
+  - after: 5                # minutes since the previous step
+  - after: 5
+    on_call: true           # the person named by the on-call calendar's current event
+  - after: 10
+    channels: [notify.sms_gateway]
+    people: [person.alex]   # optional: these people (everyone when left out)
+on_call_calendar: calendar.on_call
+```
+
+Announcements are never made during the quiet hours, unless critical.
+
+### Per person
+
+In the **Routing** tab, a person's **Channels** editor also sets:
+
+- **Language**: what the hub writes for them (the buttons, the digest, the `translations` given to send) — by default their Home Assistant profile's, else the server's;
+- **Do not disturb**: an entity (a phone's focus sensor, an input boolean) — while it is on, their alerts and infos wait;
+- **Own quiet hours**: a window of their own; their alerts and infos wait for its end, while the others get them at once.
+
+Critical notifications always go through.
 
 ### Sources
 
@@ -191,13 +269,13 @@ A shared `topic` correlates notifications of different sources: the next ones on
 
 ### My notifications
 
-Every user — not only the administrators — opens the **Notify Hub** panel to choose what the person linked to their account (*Settings → People*) receives: untick a priority (alert, info, digest) or a source to stop getting it. Critical notifications always come through. A user who is not an administrator only sees this tab; the other tabs and their commands stay reserved to the administrators, and each user can only change their own choices.
+Every user — not only the administrators — opens the **Notify Hub** panel to choose what the person linked to their account (*Settings → People*) receives: untick a priority (alert, info, digest) or a source to stop getting it. The tab also lists **what they received**, the unread ones marked (and counted on the tab), with *Mark all read*. Critical notifications always come through. A user who is not an administrator only sees this tab; the other tabs and their commands stay reserved to the administrators, and each user can only change their own choices.
 
 The choices apply after the routing above: when everyone at home turned a notification off, it goes on as when nobody is home (the people away who want it, or the digest); a notification nobody wants is kept in the journal as *unsubscribed*, and each person's digest only lists what they still want. The **Routing** tab shows what each person turned off.
 
 ### Entities
 
-One device, **Notify Hub**, with the `notify.notify_hub` entity and five sensors (named in Home Assistant's language):
+One device, **Notify Hub**, with the `notify.notify_hub` entity, the **Away mode** switch (`switch.notify_hub_away_mode`, for an automation to turn it on) and five sensors (named in Home Assistant's language):
 
 | Sensor | What it counts |
 |---|---|
@@ -219,6 +297,7 @@ Every option is in the visual editor.
 |---|---|---|
 | `title` | `Notify Hub` | Header title |
 | `rows` | `4` | Latest notifications shown (1–8) |
+| `mine` | `false` | Only what the person linked to the user received, the unread ones marked |
 | `illustration_theme` | `auto` | Header illustration: `auto` (follows the theme), `day` or `night` |
 | `entity` | found | The hub's *Critical to acknowledge* sensor (found by itself) |
 | `language` | Home Assistant's | Force another language |
@@ -231,6 +310,7 @@ Every option is in the visual editor.
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/card.png" alt="Card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/card-dark.png" alt="Card, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/card-alert.png" alt="Card, critical notification" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/card-alert-dark.png" alt="Card, critical notification, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/card-mine.png" alt="Card, my inbox" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/card-mine-dark.png" alt="Card, my inbox, dark" width="400"> |
 
 ### Panel
 
@@ -240,17 +320,18 @@ Every option is in the visual editor.
 | Routing | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-routing.png" alt="Routing" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-routing-dark.png" alt="Routing, dark" width="400"> |
 | Rules | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-rules.png" alt="Rules" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-rules-dark.png" alt="Rules, dark" width="400"> |
 | Sources | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-sources.png" alt="Sources" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-sources-dark.png" alt="Sources, dark" width="400"> |
+| Statistics | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-stats.png" alt="Statistics" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-stats-dark.png" alt="Statistics, dark" width="400"> |
 | My notifications | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-mine.png" alt="My notifications" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-mine-dark.png" alt="My notifications, dark" width="400"> |
 | Settings | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-settings.png" alt="Settings" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-settings-dark.png" alt="Settings, dark" width="400"> |
 
 ## How it works
 
 1. An automation calls `notify_hub.send`.
-2. A duplicate of a recent notification (same topic, or same title and message, within the duplicate window) is journaled and dropped.
+2. A notification whose `resolve_when` is already true is journaled as resolved; a duplicate of a recent notification (same topic, or same title and message, within the duplicate window) is journaled and dropped; past the burst threshold of its source, it waits for the burst summary.
 3. The people concerned are worked out (those asked, else everyone; for `alert` and `info`, only those at home when someone is).
-4. `digest` always waits for the next digest time, and so does `info` when nobody is home (unless the away mode is on); during the quiet hours, `alert` and `info` are held.
-5. Otherwise it goes to each person's phones. A `critical` notification carries an Acknowledge button and starts the escalation.
-6. Every 30 seconds, the hub releases what the quiet hours held, sends the digests that are due, escalates and prunes the journal.
+4. `digest` always waits for the next digest time, and so does `info` when nobody is home (unless the away mode is on); during the quiet hours, `alert` and `info` are held — and, per person, during their own quiet hours or *do not disturb*.
+5. Otherwise it goes to each person's phones, in their language, and is announced on the speakers when its priority asks for it. A `critical` notification carries an Acknowledge button and starts the escalation; a `tag` replaces the previous notification with that tag.
+6. Every 30 seconds, the hub releases what the quiet hours held, sends the digests and the burst summaries that are due, wakes the snoozed notifications, escalates, resolves what `resolve_when` says is over and prunes the journal.
 
 ## Development
 

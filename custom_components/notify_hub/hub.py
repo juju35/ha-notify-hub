@@ -816,11 +816,7 @@ class NotifyHub(HubFeatures):
             return await self.escalate_steps(now)
         changed = False
         first, second = self.escalation
-        for entry in self.journal:
-            if entry["status"] != STATUS_PENDING or not entry.get("next"):
-                continue
-            if dt_util.parse_datetime(entry["next"]) > now:
-                continue
+        for entry in self.due_pending(now):
             stage = int(entry.get("stage", 0)) + 1
             entry["stage"] = stage
             changed = True

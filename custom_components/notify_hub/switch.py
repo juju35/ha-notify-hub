@@ -42,10 +42,10 @@ class AwayModeSwitch(SwitchEntity):
     def is_on(self) -> bool:
         return bool(self.hub.options.get(CONF_AWAY_MODE, False))
 
-    async def async_turn_on(self, **kwargs: Any) -> None:
+    async def async_turn_on(self, **_kwargs: Any) -> None:
         self._set(True)
 
-    async def async_turn_off(self, **kwargs: Any) -> None:
+    async def async_turn_off(self, **_kwargs: Any) -> None:
         self._set(False)
 
     def _set(self, value: bool) -> None:

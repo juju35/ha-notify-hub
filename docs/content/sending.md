@@ -31,6 +31,12 @@ data:
 | `people` | Only these people (otherwise, as the priority says) |
 | `source` | Where it comes from, if you want to say it yourself (see [Sources](sources.md)) |
 | `url` | The page opened when the notification is tapped |
+| `actions` | Up to three buttons: an action to run or a link (see [Reminders, buttons and more](smarter.md)) |
+| `camera` / `image` | A camera snapshot taken now, or a picture, shown in the notification |
+| `tag` | A new notification with the same tag replaces this one |
+| `resolve_when` | An entity and a state: once true, the notification clears itself |
+| `speak` | Say it aloud on the speakers (`true`), or never (`false`) |
+| `translations` | The title and message in other languages, for each person's language |
 
 > [!EXAMPLE]
 > A full automation: when the freezer warms up, a critical notification for everyone.
@@ -66,6 +72,8 @@ data:
     topic: battery_kitchen
 ```
 
+The extras above (`actions`, `camera`, `tag`, `resolve_when`…) can go in this `data` too.
+
 There is also a `notify.notify_hub` **entity**, for what uses `notify.send_message` (sent as an info).
 
 > [!TIP]
@@ -77,5 +85,7 @@ There is also a `notify.notify_hub` **entity**, for what uses `notify.send_messa
 |---|---|
 | `notify_hub.acknowledge` | Acknowledges one critical notification (`id`), or all of them |
 | `notify_hub.send_digest` | Sends the digest now |
+| `notify_hub.snooze` | Remind me later: clears a notification (`id`) and sends it again after `minutes` |
+| `notify_hub.resolve` | Marks a notification (`id`) resolved: cleared from the phones, no more escalation |
 
-Each notification also fires a `notify_hub_notification` event, for your own automations.
+Each notification also fires a `notify_hub_notification` event, for your own automations; what happens to it next (acknowledged, snoozed, resolved, escalated, a button pressed) fires its own event, also offered as a device trigger — see [Reminders, buttons and more](smarter.md#for-your-automations).

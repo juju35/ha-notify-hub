@@ -24,6 +24,8 @@ subtitle: How the hub decides who gets a notification, and when.
 
 From 22:00 to 07:00 by default, only the **critical** notifications go through. Alerts and infos are held and delivered when the quiet hours end.
 
+Each person can also have **their own** quiet hours, or a *do not disturb* entity: see [Reminders, buttons and more](smarter.md#each-persons-own-quiet-hours-and-language).
+
 ## Duplicates
 
 The same notification — the same **topic**, or the same title and message — within 10 minutes is sent once; the others are only written in the journal.

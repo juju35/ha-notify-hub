@@ -1,6 +1,7 @@
 // ── End of the folded top bar ──
 import { NHP_FILTERS, NHP_TABS, NHP_TONES, NHP_USER_TABS, NOTIFY_HUB_PANEL_VERSION, nhpAvatar, nhpEsc, nhpFill, nhpIcon } from "./base.js";
 import { notifyHubPanelFold } from "./fold.js";
+import { NHX_STYLES, nhxEscalation, nhxInbox, nhxPersonFields, nhxPersonTags, nhxRowEnd, nhxRowSub, nhxRules, nhxStats, nhxThumb, nhxVoice } from "./extras.js";
 import { NH_PANEL_I18N } from "./i18n/nh-panel-i18n.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -42,6 +43,8 @@ export class NotifyHubPanel extends HTMLElement {
     this._srcEdit = null;
     this._srcDraft = {};
     this._srcNew = null;
+    this._statsDays = 7;
+    this._stats = null;
     // Checked against the user's tabs once hass is known (_tabs).
     this._tab = new URLSearchParams(location.search).get('tab') || 'journal';
     this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
@@ -120,9 +123,15 @@ export class NotifyHubPanel extends HTMLElement {
   async _load() {
     if (!this._hass) return;
     try {
-      var [state, mine] = await Promise.all([this._admin() ? this._hass.callWS({ type: 'notify_hub/state' }) : null, this._hass.callWS({ type: 'notify_hub/mine' })]);
+      var admin = this._admin();
+      var [state, mine, stats] = await Promise.all([
+        admin ? this._hass.callWS({ type: 'notify_hub/state' }) : null,
+        this._hass.callWS({ type: 'notify_hub/mine' }),
+        admin && this._tab === 'stats' ? this._hass.callWS({ type: 'notify_hub/stats', days: this._statsDays }) : null,
+      ]);
       this._data = state;
       this._mineData = mine;
+      if (stats) this._stats = stats;
       this._error = '';
     } catch (err) {
       this._error = err?.message || String(err);
@@ -150,6 +159,7 @@ export class NotifyHubPanel extends HTMLElement {
       history.replaceState(history.state, '', url);
     }
     this._render();
+    if (tab === 'stats') this._load();
   }
 
   // Tabs: the arrows, Home and End move between them (WAI-ARIA tabs pattern).
@@ -205,7 +215,20 @@ export class NotifyHubPanel extends HTMLElement {
       this._filter = el.dataset.filter;
       this._render();
     } else if (act === 'ack') this._ws({ type: 'notify_hub/acknowledge', ...(el.dataset.id ? { entry: el.dataset.id } : {}) }, t.saved);
-    else if (act === 'test') this._ws({ type: 'notify_hub/test', priority: el.dataset.priority || 'info' }, t.sent_ok);
+    else if (act === 'snooze') this._ws({ type: 'notify_hub/snooze', entry: el.dataset.id }, t.saved);
+    else if (act === 'press') this._ws({ type: 'notify_hub/press', entry: el.dataset.id, index: Number(el.dataset.index) }, t.sent_ok);
+    else if (act === 'read') this._ws({ type: 'notify_hub/mine/read' }, t.saved);
+    else if (act === 'stats-days') {
+      this._statsDays = Number(el.dataset.days) || 7;
+      this._stats = null;
+      this._render();
+      this._load();
+    } else if (act === 'to-digest') {
+      // A noisy source sent to the digest from the Statistics tab: its rule's priority becomes digest.
+      var all = Object.assign({}, this._data?.options?.sources || {});
+      all[el.dataset.key] = Object.assign({}, all[el.dataset.key] || {}, { priority: 'digest' });
+      this._ws({ type: 'notify_hub/save', options: { sources: all } }, t.saved);
+    } else if (act === 'test') this._ws({ type: 'notify_hub/test', priority: el.dataset.priority || 'info' }, t.sent_ok);
     else if (act === 'digest') this._ws({ type: 'notify_hub/digest' }, t.sent_ok);
     else if (act === 'edit') {
       this._editing = this._editing === el.dataset.person ? null : el.dataset.person;
@@ -313,6 +336,34 @@ export class NotifyHubPanel extends HTMLElement {
       this._ws({ type: 'notify_hub/save', options: { presence } }, this._t().saved);
       return;
     }
+    if (el?.dataset?.personOpt) {
+      // A person's language or "do not disturb" entity: saved at once, like their presence.
+      var opt = el.dataset.personOpt;
+      var map = Object.assign({}, this._options()[opt] || {}, { [el.dataset.person]: el.value || null });
+      this._ws({ type: 'notify_hub/save', options: { [opt]: map } }, this._t().saved);
+      return;
+    }
+    if (el?.dataset?.personQuiet) {
+      // A person's own quiet hours: saved once both ends are set (cleared when both are emptied).
+      var whom = el.dataset.person;
+      var row = this.shadowRoot.querySelectorAll(`[data-person-quiet][data-person="${CSS.escape(whom)}"]`);
+      var ends = Object.fromEntries([...row].map((i) => [i.dataset.personQuiet, i.value]));
+      if (Boolean(ends.start) !== Boolean(ends.end)) return;
+      var windows = Object.assign({}, this._options().person_quiet || {}, { [whom]: ends.start ? { start: ends.start, end: ends.end } : null });
+      this._ws({ type: 'notify_hub/save', options: { person_quiet: windows } }, this._t().saved);
+      return;
+    }
+    if (el?.dataset?.tts) {
+      var said = new Set(this._options().tts_priorities || ['critical']);
+      if (el.checked) said.add(el.dataset.tts);
+      else said.delete(el.dataset.tts);
+      this._ws({ type: 'notify_hub/save', options: { tts_priorities: [...said] } }, this._t().saved);
+      return;
+    }
+    if (key === 'tts_engine') {
+      this._ws({ type: 'notify_hub/save', options: { tts_engine: el.value || null } }, this._t().saved);
+      return;
+    }
     if (el?.dataset?.channel) {
       var person = el.dataset.person;
       var current = (this._data?.people || []).find((p) => p.entity_id === person)?.channels || [];
@@ -353,6 +404,7 @@ export class NotifyHubPanel extends HTMLElement {
         routing: "mdi:call-split",
         rules: "mdi:filter-outline",
         sources: "mdi:import",
+        stats: "mdi:chart-bar",
         mine: "mdi:account-cog-outline",
         settings: "mdi:cog",
       },
@@ -379,7 +431,7 @@ export class NotifyHubPanel extends HTMLElement {
     var tone = pending ? 'bad' : d?.quiet ? 'idle' : 'ok';
     var subtitle = d ? (d.quiet && d.quiet_hours ? nhpFill(t.subtitle_quiet, { t: d.quiet_hours[1] }) : nhpFill(t.subtitle_ok, { n: counts.sent_today || 0 })) : this._mineData?.person?.name || '';
     var ready = this._tab === 'mine' ? this._mineData : d;
-    var body = !ready ? `<div class="empty">${nhpEsc(this._error || '…')}</div>` : this._tab === 'mine' ? this._mine(this._mineData, t) : this[`_${this._tab}`](d, t);
+    var body = !ready ? `<div class="empty">${nhpEsc(this._error || '…')}</div>` : this._tab === 'mine' ? this._mine(this._mineData, t) : this._tab === 'stats' ? nhxStats(this, this._stats, t, !!this._hass.themes?.darkMode) : this[`_${this._tab}`](d, t);
     var dark = !!this._hass.themes?.darkMode;
     var bare = (d?.options?.hide_header || 'off') !== 'off';
     if (!this._built) {
@@ -407,7 +459,8 @@ export class NotifyHubPanel extends HTMLElement {
     // The top bar hidden (option): the menu button and the round buttons move to the row of the tabs.
     this._set('.top .btns', bare ? '' : buttons);
     this._set('.tabbar .btns', bare ? buttons : '');
-    this._set('.tabs', tabs.map((tab) => `<button type="button" role="tab" class="tab${tab === this._tab ? ' on' : ''}" aria-selected="${tab === this._tab}" tabindex="${tab === this._tab ? 0 : -1}" data-act="tab" data-tab="${tab}">${nhpEsc(t[`tab_${tab}`])}</button>`).join(''));
+    var unread = Number(this._mineData?.inbox?.unread) || 0;
+    this._set('.tabs', tabs.map((tab) => `<button type="button" role="tab" class="tab${tab === this._tab ? ' on' : ''}" aria-selected="${tab === this._tab}" tabindex="${tab === this._tab ? 0 : -1}" data-act="tab" data-tab="${tab}">${nhpEsc(t[`tab_${tab}`])}${tab === 'mine' && unread ? `<span class="cnt-badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>`).join(''));
     var active = this.shadowRoot.activeElement;
     var editing = Object.keys(this._draft).length > 0 || (active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName) && active.closest('.wrap'));
     var form = this._tab === 'rules' || this._tab === 'settings' || (this._tab === 'sources' && this._srcEdit);
@@ -476,18 +529,19 @@ export class NotifyHubPanel extends HTMLElement {
       ? rows
           .map((e) => {
             var tone = NHP_TONES[e.status] || 'ok';
-            var status = { pending: t.f_pending, grouped: t.f_grouped, held: t.f_held, duplicate: t.f_duplicate, nobody: t.st_nobody, failed: t.st_failed, muted: t.st_muted, unsubscribed: t.st_unsubscribed }[e.status];
+            var status = { pending: t.f_pending, grouped: t.f_grouped, held: t.f_held, duplicate: t.f_duplicate, nobody: t.st_nobody, failed: t.st_failed, muted: t.st_muted, unsubscribed: t.st_unsubscribed, snoozed: t.f_snoozed, resolved: t.f_resolved, burst: t.st_burst }[e.status];
+            var extra = nhxRowSub(e, t, when);
             var look = looks[e.source_key] || { name: e.source, domain: e.domain };
             var source = e.source_key
               ? `<button type="button" class="cell srcbtn" data-act="source" data-key="${nhpEsc(e.source_key)}" title="${nhpEsc(e.origin || e.source)}">${nhpAvatar(look, dark, 'av sm')}<span>${nhpEsc(e.source)}</span></button>`
               : '<span class="cell">—</span>';
             return `<div class="row r-${tone}">
               <span class="dot">${nhpIcon(tone)}</span>
-              <span class="txt"><span class="nm">${nhpEsc(e.title || e.message)}</span><span class="sub">${nhpEsc(e.title ? e.message : '')}</span></span>
+              <span class="txt${e.image ? ' withimg' : ''}">${nhxThumb(e)}<span class="nm">${nhpEsc(e.title || e.message)}</span><span class="sub">${nhpEsc(e.title ? e.message : '')}</span>${extra ? `<span class="extra">${nhpEsc(extra)}</span>` : ''}</span>
               ${source}
               <span class="cell">${nhpEsc((e.people || []).join(', ') || '—')}</span>
               <span class="cell time">${nhpEsc(when(e.time))}</span>
-              ${e.status === 'pending' ? `<button class="btn" type="button" data-act="ack" data-id="${nhpEsc(e.id)}">${nhpEsc(t.acknowledge_all.split(' ')[0])}</button>` : `<span class="tag t-${tone}">${nhpEsc(e.status === 'delivered' || e.status === 'acknowledged' ? '✓' : status || e.status)}</span>`}
+              ${nhxRowEnd(e, t, tone, status)}
             </div>`;
           })
           .join('')
@@ -524,7 +578,7 @@ export class NotifyHubPanel extends HTMLElement {
                 ? `<div class="picker">${exclude}</div>`
                 : `<div class="picker">${(d.services || []).map((s) => `<label class="check"><input type="checkbox" data-person="${id}" data-channel="${nhpEsc(s)}"${p.channels.includes(s) ? ' checked' : ''}><span>${nhpEsc(this._channel(s))}</span></label>`).join('')}
                   ${p.custom ? `<button type="button" class="btn" data-act="reset" data-person="${id}">${nhpEsc(t.reset)}</button>` : ''}</div>
-                  <div class="picker col1">${presence}${exclude}</div>`
+                  <div class="picker col1">${presence}${nhxPersonFields(this, p, d, t)}${exclude}</div>`
               : '';
             var where = p.presence ? `${p.home ? t.home : t.away} (${this._entityName(p.presence)})` : p.home ? t.home : t.away;
             var sub = p.excluded ? t.p_excluded : `${where} · ${p.custom ? t.custom : t.found}`;
@@ -532,15 +586,19 @@ export class NotifyHubPanel extends HTMLElement {
               <div class="phead"><span class="dot">${nhpIcon('person')}</span>
                 <span class="txt"><span class="nm">${nhpEsc(p.name)}</span><span class="sub">${nhpEsc(sub)}</span></span>
                 <button type="button" class="btn" data-act="edit" data-person="${id}" aria-expanded="${editing}">${nhpEsc(t.channels)}</button></div>
-              ${p.excluded ? '' : `<div class="chips">${channels}</div>${dedicated}${turnedOff}`}${picker}
+              ${p.excluded ? '' : `<div class="chips">${channels}${nhxPersonTags(p, t)}</div>${dedicated}${turnedOff}`}${picker}
             </div>`;
           })
           .join('')
       : `<div class="empty">${nhpEsc(t.no_people)}</div>`;
     return `<div class="cols"><section class="col"><h2>${nhpEsc(t.people)}</h2>${cards}</section>
-      <section class="col"><h2>${nhpEsc(t.escalation)}</h2><div class="card"><p class="text">${nhpEsc(nhpFill(t.escalation_text, { a: esc[0], b: esc[1] }))}</p>
-      <div class="chips"><span class="chip static">${nhpEsc(t.p_alert.split(' (')[0])}</span><span class="muted">→ ${esc[0]} ${nhpEsc(t.minutes)} →</span><span class="chip static">${nhpEsc(t.f_all)}</span><span class="muted">→ ${esc[1]} ${nhpEsc(t.minutes)} →</span><span class="chip static">${nhpEsc(opts.sms_service ? this._channel(opts.sms_service) : t.sms_none)}</span></div>
-      <div class="actions"><button type="button" class="btn danger" data-act="test" data-priority="critical">${nhpEsc(t.test_critical)}</button></div></div></section></div>`;
+      <section class="col"><h2>${nhpEsc(t.escalation)}</h2><div class="card">${
+        nhxEscalation(this, d, t, opts) ||
+        `<p class="text">${nhpEsc(nhpFill(t.escalation_text, { a: esc[0], b: esc[1] }))}</p>
+      <div class="chips"><span class="chip static">${nhpEsc(t.p_alert.split(' (')[0])}</span><span class="muted">→ ${esc[0]} ${nhpEsc(t.minutes)} →</span><span class="chip static">${nhpEsc(t.f_all)}</span><span class="muted">→ ${esc[1]} ${nhpEsc(t.minutes)} →</span><span class="chip static">${nhpEsc(opts.sms_service ? this._channel(opts.sms_service) : t.sms_none)}</span></div>`
+      }
+      <div class="actions"><button type="button" class="btn danger" data-act="test" data-priority="critical">${nhpEsc(t.test_critical)}</button></div></div>
+      <h2>${nhpEsc(t.voice)}</h2>${nhxVoice(this, d, t, opts)}</section></div>`;
   }
 
   // "My notifications": what the person linked to the user receives — every box ticked by default; a critical
@@ -558,7 +616,8 @@ export class NotifyHubPanel extends HTMLElement {
     var excluded = m.person.excluded ? `<p class="muted wrapline">${nhpEsc(t.mine_excluded)}</p>` : '';
     return `<div class="cols"><section class="col"><h2>${nhpEsc(t.mine_priorities)}</h2><div class="card"><div class="picker col1 bare">${levels}</div>
         <p class="muted wrapline">${nhpEsc(nhpFill(t.mine_help, { name: m.person.name }))}</p>${excluded}</div></section>
-      <section class="col"><h2>${nhpEsc(t.mine_sources)}</h2><div class="card"><div class="picker bare">${sources}</div></div></section></div>`;
+      <section class="col"><h2>${nhpEsc(t.mine_sources)}</h2><div class="card"><div class="picker bare">${sources}</div></div></section></div>
+      ${nhxInbox(m, t, (iso) => this._when(iso))}`;
   }
 
   _entityName(id) {
@@ -593,7 +652,7 @@ export class NotifyHubPanel extends HTMLElement {
         <div class="field"><span>${nhpEsc(t.digest_times)}</span><div class="chips">${times}<input id="new-time" type="time"><button type="button" class="btn" data-act="add-time">${nhpEsc(t.add_time)}</button></div></div>
         ${this._switch('away_mode', t.away_mode, !!o.away_mode, t.away_text)}
         ${this._saveBar(t)}
-      </div></section></div>`;
+      </div></section>${nhxRules(this, o, t)}</div>`;
   }
 
   _sources(d, t) {
@@ -835,6 +894,7 @@ export class NotifyHubPanel extends HTMLElement {
       .addrow { display: flex; gap: 8px; } .addrow select { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px;
                color: var(--primary-text-color); background: var(--card-background-color, transparent); border: 1px solid var(--divider-color, rgba(127,127,127,.35)); }
       .col.wide { flex: 2 1 520px; } .wrapline { white-space: normal; margin: 0; }
+      ${NHX_STYLES}
       .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; font-size: 13px;
                background: var(--primary-text-color); color: var(--primary-background-color); box-shadow: 0 6px 20px rgba(0,0,0,.2); }
     `;
