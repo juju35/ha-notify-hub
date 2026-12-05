@@ -64,7 +64,7 @@ from .const import (
     STATUS_RESOLVED,
     STATUS_SNOOZED,
 )
-from .images import camera_picture, image_path, image_url, is_snapshot
+from .images import camera_picture, image_folder, image_path, image_url, is_snapshot
 from .strings import text
 
 if TYPE_CHECKING:
@@ -78,6 +78,10 @@ _COUNTED = {STATUS_DELIVERED, STATUS_PENDING, STATUS_HELD, STATUS_GROUPED, STATU
 RESOLVE_FOR = timedelta(hours=24)
 # A source sending at least this many alerts and infos a day (on average) is suggested for the digest.
 NOISY_PER_DAY = 3
+# The snapshots folder is swept of the files no journal entry points to: at startup, then this often; a file younger
+# than SWEEP_GRACE is kept (its notification may still be on its way to the journal).
+SWEEP_EVERY = timedelta(hours=6)
+SWEEP_GRACE = timedelta(hours=1)
 # The inbox lists this many notifications.
 INBOX_SIZE = 50
 _ON = {STATE_ON, STATE_HOME, "true", "open", "occupied", "detected"}
@@ -112,11 +116,13 @@ class HubFeatures:
     def __init__(self: NotifyHub) -> None:
         self._resolve_unsub: CALLBACK_TYPE | None = None
         self._resolve_watched: frozenset[str] = frozenset()
+        self._swept: datetime | None = None  # the last sweep of the snapshots folder
 
     # ── Lifecycle ───────────────────────────────────────────────────────────
 
     def features_load(self: NotifyHub) -> None:
         self._watch_resolve()
+        self.sweep_images()
 
     def features_unload(self: NotifyHub) -> None:
         if self._resolve_unsub:
@@ -131,6 +137,8 @@ class HubFeatures:
         changed = await self._wake_snoozed(now)
         changed = await self._release_later(now) or changed
         changed = await self._end_bursts(now) or changed
+        if self._swept is None or now - self._swept >= SWEEP_EVERY:
+            self.sweep_images(now)
         return await self._check_resolved() or changed
 
     # ── Options ─────────────────────────────────────────────────────────────
@@ -247,6 +255,26 @@ class HubFeatures:
                     path.unlink()
 
         self.hass.async_add_executor_job(remove)
+
+    @callback
+    def sweep_images(self: NotifyHub, now: datetime | None = None) -> None:
+        """Delete the snapshots no journal entry points to any more (an entry lost before it was saved, a journal
+        emptied, a send that failed after its snapshot), once they are older than SWEEP_GRACE: a snapshot just taken
+        may not be in the journal yet."""
+        self._swept = now or dt_util.utcnow()
+        keep = {e["id"] for e in self.journal if is_snapshot(e.get("image"))}
+        folder = image_folder(self.hass)
+        limit = self._swept.timestamp() - SWEEP_GRACE.total_seconds()
+
+        def sweep() -> None:
+            if not folder.is_dir():
+                return
+            for path in folder.glob("*.jpg"):
+                with contextlib.suppress(OSError):
+                    if path.stem not in keep and path.stat().st_mtime < limit:
+                        path.unlink()
+
+        self.hass.async_add_executor_job(sweep)
 
     # ── Tags ────────────────────────────────────────────────────────────────
 

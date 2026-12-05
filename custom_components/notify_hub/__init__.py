@@ -41,7 +41,7 @@ from .const import (
     SERVICE_SNOOZE,
 )
 from .hub import NotifyHub
-from .images import NotifyHubImageView
+from .images import NotifyHubImageView, async_remove_images
 from .notify import async_register_notify_service, async_remove_notify_service
 from .panel import async_register_panel, async_remove_card, async_unregister_panel
 from .websocket import async_register_websocket
@@ -207,5 +207,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: NotifyHubConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: NotifyHubConfigEntry) -> None:
-    """The integration removed: its card leaves the dashboard resources."""
+    """The integration removed: its card leaves the dashboard resources, its snapshots are deleted."""
     await async_remove_card(hass)
+    await async_remove_images(hass)
