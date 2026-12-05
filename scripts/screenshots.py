@@ -315,7 +315,12 @@ def main():
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmpdir, sync_playwright() as pw:
         tmp = Path(tmpdir)
-        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+        # --disable-partial-raster: a repaint redraws whole tiles. With partial raster, only the changed area of a
+        # tile is redrawn over its previous content, so an anti-aliased edge depended on the frames drawn before (CI
+        # timing) and the same capture came out with different pixels from one run to the next.
+        browser = pw.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM_PATH") or None, args=["--disable-partial-raster"]
+        )
         page = browser.new_page(viewport={"width": 1200, "height": 900}, device_scale_factor=2)
         page.clock.set_fixed_time(NOW)
         page.goto("about:blank")
