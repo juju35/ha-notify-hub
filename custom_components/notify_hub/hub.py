@@ -299,7 +299,9 @@ class NotifyHub(HubFeatures):
             store = await async_user_store(self.hass, user_id)
         except Exception:  # noqa: BLE001 — no frontend (tests), or its storage changed
             return None
-        value = (store.data or {}).get("language")
+        # Older Home Assistant versions return (store, data).
+        data = store[1] if isinstance(store, tuple) else getattr(store, "data", None)
+        value = (data or {}).get("language")
         if isinstance(value, dict):
             value = value.get("language")
         return str(value) if value else None
