@@ -767,7 +767,7 @@ export class NotifyHubPanel extends HTMLElement {
     return `
       :host { display: block; --ok: var(--success-color, #43a047); --warn: var(--warning-color, #ffa600); --bad: var(--error-color, #db4437);
               --idle: var(--secondary-text-color, #727272); --info: #2563eb; --accent: #2563eb; }
-      .page { min-height: 100vh; background: var(--primary-background-color); color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); }
+      .page { min-height: 100vh; background: transparent; color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); }
       .page.tone-ok { --c: var(--accent); } .page.tone-bad { --c: var(--bad); } .page.tone-idle { --c: var(--idle); }
       .top { position: relative; height: 90px; overflow: hidden; background: linear-gradient(#dbeafe, #f0f6ff); }
       .night .top { background: linear-gradient(#0f1b33, #1c2a48); }

@@ -8,7 +8,7 @@
  * under it, the current tab in the address.
  * https://github.com/juju35/ha-notify-hub
  */
-export var NOTIFY_HUB_PANEL_VERSION = '1.0.0';
+export var NOTIFY_HUB_PANEL_VERSION = '1.0.1';
 
 
 export var NHP_TABS = ['journal', 'routing', 'rules', 'sources', 'stats', 'mine', 'settings'];
