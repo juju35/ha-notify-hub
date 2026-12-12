@@ -8,7 +8,7 @@ const card = bundle("src/notify-hub-card/index.js");
 const panel = bundle("src/notify-hub-panel/index.js");
 // The declarations of every CSS rule with this exact selector at the start of a line.
 const rule = (css, sel) =>
-  [...css.matchAll(new RegExp(`(?:^|\\n)[ \\t]*${sel.replace(/[.()[\]=":]/g, "\\$&")} ?\\{([^}]*)\\}`, "g"))].map((m) => m[1]).join(";");
+  [...css.matchAll(new RegExp(`(?:^|\\n)[ \\t]*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} ?\\{([^}]*)\\}`, "g"))].map((m) => m[1]).join(";");
 const NEUTRAL = /border: 1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/;
 
 test("charter: no filled button", () => {
