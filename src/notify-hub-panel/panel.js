@@ -829,14 +829,16 @@ export class NotifyHubPanel extends HTMLElement {
       .badge { position: absolute; right: 12px; top: 12px; width: 9px; height: 9px; border-radius: 50%; }
       .t-bad .badge { background: var(--bad); } .t-warn .badge { background: var(--warn); } .t-ok .badge { background: var(--ok); } .t-idle .badge { background: var(--idle); }
       .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-      .chip { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; color: var(--primary-text-color);
-              border: 1px solid var(--divider-color, rgba(127,127,127,.35)); background: var(--card-background-color, #fff); display: inline-flex; align-items: center; gap: 4px; }
-      .chip.on { color: #1d4ed8; border-color: #93c5fd; background: #dbeafe; } .night .chip.on { color: #bfdbfe; background: #1e3a8a; border-color: #3b5bab; }
+      /* Filters: outlined on a see-through face (ha-* charter), the picked one with an accent outline — never filled. */
+      .chip { font: inherit; font-size: 13px; font-weight: 500; padding: 5px 12px; border-radius: 18px; cursor: pointer; color: var(--primary-text-color);
+              border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background: transparent; display: inline-flex; align-items: center; gap: 4px; }
+      button.chip:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+      .chip.on { color: color-mix(in srgb, var(--accent) 40%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
       .chip.static { cursor: default; background: var(--secondary-background-color, rgba(127,127,127,.1)); border-color: transparent; }
       .chip .x { border: 0; background: none; padding: 0; cursor: pointer; color: var(--secondary-text-color); display: grid; } .chip .x .ic { width: 14px; height: 14px; }
       .list { display: flex; flex-direction: column; gap: 6px; }
       .row { --c: var(--ok); display: grid; grid-template-columns: 34px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 150px 130px; align-items: center; gap: 12px;
-             padding: 10px 14px; border-radius: 14px; background: var(--card-background-color, #fff); box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.06)); }
+             padding: 10px 14px; border-radius: 10px; background: var(--card-background-color, #fff); box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.06)); }
       @media (max-width: 760px) { .row { grid-template-columns: 34px minmax(0, 1fr) auto; } .row .cell { display: none; } }
       .row.r-bad { --c: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--card-background-color, #fff)); }
       .row.r-warn { --c: var(--warn); } .row.r-idle { --c: var(--idle); } .row.r-info { --c: var(--info); }
@@ -849,11 +851,14 @@ export class NotifyHubPanel extends HTMLElement {
       .row > .tag, .row > .btn { justify-self: end; }
       .tag { justify-self: start; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; color: color-mix(in srgb, var(--tc) 75%, var(--primary-text-color)); background: color-mix(in srgb, var(--tc) 16%, transparent); }
       .tag.t-ok { --tc: var(--ok); } .tag.t-bad { --tc: var(--bad); } .tag.t-warn { --tc: var(--warn); } .tag.t-idle { --tc: var(--idle); } .tag.t-info { --tc: var(--info); }
-      .btn { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; color: var(--primary-text-color);
-             background: transparent; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); }
-      .btn:hover { background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); }
-      .btn.primary { color: color-mix(in srgb, var(--accent) 70%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
-      .btn.danger { color: color-mix(in srgb, var(--bad) 75%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+      /* No filled button (ha-* charter): an outline on a see-through face; the main action with an accent outline, a
+         danger with a red one. */
+      .btn { font: inherit; font-size: 13px; font-weight: 500; padding: 5px 14px; border-radius: 18px; cursor: pointer; color: var(--primary-text-color);
+             background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+      .btn:not([disabled]):hover { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+      .btn.primary { color: color-mix(in srgb, var(--accent) 40%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+      .btn.danger { color: color-mix(in srgb, var(--bad) 40%, var(--primary-text-color)); border-color: color-mix(in srgb, var(--bad) 60%, transparent); }
+      .btn.danger:not([disabled]):hover { background: color-mix(in srgb, var(--bad) 8%, transparent); }
       .btn[disabled] { opacity: .45; cursor: default; }
       .cols { display: flex; flex-wrap: wrap; gap: 20px; } .col { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
       .card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }

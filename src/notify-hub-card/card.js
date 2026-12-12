@@ -11,7 +11,7 @@
 import { pickerDefine } from "./card-picker.js";
 import { NH_CARD_I18N } from "./i18n/nh-card-i18n.js";
 
-export var NOTIFY_HUB_CARD_VERSION = '1.0.2';
+export var NOTIFY_HUB_CARD_VERSION = '1.0.3';
 
 
 export var NH_DEFAULTS = { rows: 4, illustration_theme: 'auto', mine: false };
@@ -383,7 +383,7 @@ export class NotifyHubCard extends HTMLElement {
       .badge { position: absolute; right: 9px; top: 9px; width: 8px; height: 8px; border-radius: 50%; }
       .t-ok .badge { background: var(--nh-ok); } .t-bad .badge { background: var(--nh-bad); } .t-warn .badge { background: var(--nh-warn); } .t-idle .badge { background: var(--nh-idle); }
       .list { display: flex; flex-direction: column; gap: 6px; }
-      .row { --c: var(--nh-ok); display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 12px;
+      .row { --c: var(--nh-ok); display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 10px;
              background: var(--secondary-background-color, rgba(127,127,127,.08)); }
       .row.r-bad { --c: var(--nh-bad); background: color-mix(in srgb, var(--nh-bad) 9%, var(--secondary-background-color, transparent)); }
       .row.r-warn { --c: var(--nh-warn); } .row.r-idle { --c: var(--nh-idle); } .row.r-info { --c: var(--nh-info); }
@@ -399,9 +399,10 @@ export class NotifyHubCard extends HTMLElement {
       .src > span::after { content: ' ·'; }
       .chip { flex: none; max-width: 30%; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
               color: var(--secondary-text-color); background: color-mix(in srgb, var(--secondary-text-color) 14%, transparent); }
-      .btn { flex: none; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 5px 12px; border-radius: 999px;
-             color: var(--primary-text-color); background: transparent; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); }
-      .btn:hover { background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); }
+      /* No filled button (ha-* charter): an outline on a see-through face. */
+      .btn { flex: none; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; padding: 4.5px 12px; border-radius: 18px;
+             color: var(--primary-text-color); background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+      .btn:not([disabled]):hover { background: color-mix(in srgb, var(--nh-accent) 8%, transparent); border-color: color-mix(in srgb, var(--nh-accent) 40%, transparent); }
       .btn:focus-visible { outline: 2px solid var(--nh-accent); outline-offset: 2px; }
       .btn[disabled] { opacity: .5; cursor: default; }
       .empty { padding: 10px 2px; font-size: 13px; color: var(--secondary-text-color); }
