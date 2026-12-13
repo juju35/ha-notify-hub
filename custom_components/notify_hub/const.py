@@ -7,7 +7,7 @@ from typing import Final
 
 DOMAIN: Final = "notify_hub"
 TITLE: Final = "Notify Hub"
-VERSION: Final = "1.0.3"
+VERSION: Final = "1.1.0"
 
 # Priorities, from the most to the least urgent.
 PRIORITY_CRITICAL: Final = "critical"
@@ -152,4 +152,4 @@ ATTR_TRANSLATIONS: Final = "translations"
 ATTR_MINUTES: Final = "minutes"
 
 PANEL_URL: Final = "notify-hub"
-PANEL_ICON: Final = "mdi:bell-badge-outline"
+PANEL_ICON: Final = "mdi:bell-ring"
