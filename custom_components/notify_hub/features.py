@@ -21,6 +21,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 from collections import Counter, defaultdict
@@ -257,7 +258,7 @@ class HubFeatures:
         self.hass.async_add_executor_job(remove)
 
     @callback
-    def sweep_images(self: NotifyHub, now: datetime | None = None) -> None:
+    def sweep_images(self: NotifyHub, now: datetime | None = None) -> asyncio.Future[None]:
         """Delete the snapshots no journal entry points to any more (an entry lost before it was saved, a journal
         emptied, a send that failed after its snapshot), once they are older than SWEEP_GRACE: a snapshot just taken
         may not be in the journal yet."""
@@ -274,7 +275,7 @@ class HubFeatures:
                     if path.stem not in keep and path.stat().st_mtime < limit:
                         path.unlink()
 
-        self.hass.async_add_executor_job(sweep)
+        return self.hass.async_add_executor_job(sweep)
 
     # ── Tags ────────────────────────────────────────────────────────────────
 
@@ -392,7 +393,9 @@ class HubFeatures:
                 entry["status"] = STATUS_HELD
                 entry["requested"] = entry.get("requested") or sorted(ids)
                 continue
-            targets = [p for p in self._targets(None, present_only=False) if not ids or p["entity_id"] in ids]
+            targets = [
+                p for p in self._targets(entry.get("requested"), present_only=False) if not ids or p["entity_id"] in ids
+            ]
             await self._deliver(entry, targets, critical=critical, chosen=True)
             if critical and entry["status"] == STATUS_DELIVERED:
                 entry["status"] = STATUS_PENDING
@@ -434,7 +437,6 @@ class HubFeatures:
 
     async def _release_later(self: NotifyHub, now: datetime) -> bool:
         changed = False
-        everyone = {p["entity_id"]: p for p in self._targets(None, present_only=False)}
         quiet = self.is_quiet(now)
         for entry in self.journal:
             if not entry.get("later") or entry["status"] not in (STATUS_HELD, STATUS_DELIVERED):
@@ -442,6 +444,7 @@ class HubFeatures:
             if quiet and not self.source_rule(entry.get("source_key") or "").get("ignore_quiet"):
                 # Their own quiet hours are over, but the house's are not.
                 continue
+            everyone = {p["entity_id"]: p for p in self._targets(entry.get("requested"), present_only=False)}
             ready = [
                 everyone[i] for i in entry["later"] if i in everyone and not self.person_is_quiet(everyone[i], now)
             ]
@@ -500,12 +503,12 @@ class HubFeatures:
         return True
 
     async def _end_bursts(self: NotifyHub, now: datetime) -> bool:
-        groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        groups: dict[tuple[str, tuple[str, ...]], list[dict[str, Any]]] = defaultdict(list)
         for entry in self.journal:
             due = entry["status"] == STATUS_BURST and not entry.get("burst_sent")
             if due and dt_util.parse_datetime(entry["burst_until"]) <= now:
-                groups[entry["source_key"]].append(entry)
-        for key, entries in groups.items():
+                groups[entry["source_key"], tuple(sorted(entry.get("requested") or []))].append(entry)
+        for (key, requested), entries in groups.items():
             for entry in entries:
                 entry["burst_sent"] = True
             last = entries[0]
@@ -514,6 +517,7 @@ class HubFeatures:
                 text(self.hass, "burst", n=len(entries), source=last["source"]),
                 title=last["source"],
                 priority=PRIORITIES[rank],
+                people=list(requested),
                 topic=f"burst:{key}:{last['burst_until']}",
                 found={"key": key, "name": last["source"], "domain": last.get("domain"), "origin": last.get("origin")},
                 summary=True,
@@ -608,7 +612,7 @@ class HubFeatures:
             # Everyone, unless the step names people, the person on call, or only channels (an SMS step).
             only_channels = bool(step.get("channels")) and not names and not step.get("on_call")
             targets = [] if only_channels else self._targets(names or None, present_only=False)
-            if step.get("on_call") and (person := self.on_call()):
+            if step.get("on_call") and (person := self.on_call()) and person in self._targets(None, present_only=False):
                 targets = (
                     [person, *[p for p in targets if p["entity_id"] != person["entity_id"]]] if names else [person]
                 )

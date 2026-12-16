@@ -57,6 +57,7 @@ from .const import (
     CONF_ESCALATION_MINUTES,
     CONF_EXCLUDED_PEOPLE,
     CONF_LANGUAGES,
+    CONF_NAMED_ONLY,
     CONF_PEOPLE,
     CONF_PERSON_QUIET,
     CONF_PRESENCE,
@@ -366,6 +367,8 @@ class NotifyHub(HubFeatures):
         if names:
             wanted = {n.lower() for n in names}
             return [p for p in people if p["entity_id"].lower() in wanted or p["name"].lower() in wanted]
+        named_only = set(self.options.get(CONF_NAMED_ONLY) or [])
+        people = [p for p in people if p["entity_id"] not in named_only]
         if present_only:
             return [p for p in people if p["home"]]
         return people
@@ -515,6 +518,8 @@ class NotifyHub(HubFeatures):
         for past in self.journal:
             if dt_util.parse_datetime(past["time"]) < since:
                 break
+            if sorted(past.get("requested") or []) != sorted(entry.get("requested") or []):
+                continue
             if past["topic"] == entry["topic"] and past["status"] in _HANDLED:
                 return True
         return False
@@ -764,17 +769,20 @@ class NotifyHub(HubFeatures):
         waiting = [e for e in reversed(self.journal) if e["status"] == STATUS_GROUPED]
         if not waiting:
             return 0
-        targets = self._targets(None, present_only=True) or self._targets(None, present_only=False)
-        if not targets:
-            _LOGGER.warning(
-                "Notify Hub: nobody reachable for the digest, %s notifications kept for the next one", len(waiting)
-            )
-            return 0
-        # Each person gets the digest of what they still want (their own choices); nothing when that is nothing.
-        reached: dict[str, list[str]] = {}
+        # Resolve each entry separately. Explicit recipients may be away or opted out of broadcasts.
+        broadcast = self._targets(None, present_only=True) or self._targets(None, present_only=False)
+        recipients = {}
         wanted: set[str] = set()
-        for person in targets:
-            mine = [e for e in waiting if self.wants(person, e)]
+        reached: dict[str, list[str]] = {}
+        for entry in waiting:
+            names = entry.get("requested")
+            targets = self._targets(names, present_only=False) if names else broadcast
+            if not targets:
+                wanted.add(entry["id"])  # Keep queued until an eligible channel is reachable.
+            for person in targets:
+                if self.wants(person, entry):
+                    recipients.setdefault(person["entity_id"], (person, []))[1].append(entry)
+        for person, mine in recipients.values():
             if not mine:
                 continue
             wanted.update(e["id"] for e in mine)

@@ -421,7 +421,7 @@ async def test_orphan_snapshots_are_swept(hass: HomeAssistant, sent) -> None:
         os.utime(folder / f"{kept}.jpg", (0, 0))
 
     await hass.async_add_executor_job(make)
-    hub.sweep_images()
+    await hub.sweep_images()
     await hass.async_block_till_done()
     names = await hass.async_add_executor_job(lambda: sorted(p.stem for p in folder.glob("*.jpg")))
     # The orphan gone; the snapshot of the journal and the one just taken kept.

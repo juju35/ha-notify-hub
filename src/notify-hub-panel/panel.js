@@ -322,6 +322,13 @@ export class NotifyHubPanel extends HTMLElement {
       this._ws({ type: 'notify_hub/save', options: { [key]: el.checked } }, this._t().saved);
       return;
     }
+    if (el?.dataset?.named) {
+      var named = new Set(this._options().named_only || []);
+      if (el.checked) named.add(el.dataset.named);
+      else named.delete(el.dataset.named);
+      this._ws({ type: 'notify_hub/save', options: { named_only: [...named] } }, this._t().saved);
+      return;
+    }
     if (el?.dataset?.exclude) {
       // A person who is never notified (a technical account, a wall tablet): listed apart, at the bottom.
       var out = new Set(this._options().excluded_people || []);
@@ -569,6 +576,7 @@ export class NotifyHubPanel extends HTMLElement {
             var turnedOff = choices.length ? `<div class="chips"><span class="muted">${nhpEsc(t.p_turned_off)}</span>${choices.map((x) => `<span class="chip static">${nhpEsc(x)}</span>`).join('')}</div>` : '';
             var channels = p.channels.length ? p.channels.map((c) => `<span class="chip static">${nhpEsc(this._channel(c))}</span>`).join('') : `<span class="muted">${nhpEsc(t.no_channel)}</span>`;
             var id = nhpEsc(p.entity_id);
+            var named = `<label class="check"><input type="checkbox" data-named="${id}"${this._options().named_only?.includes(p.entity_id) ? ' checked' : ''}><span>${nhpEsc(t.p_named)}</span></label>`;
             var exclude = `<label class="check"><input type="checkbox" data-exclude="${id}"${p.excluded ? ' checked' : ''}><span>${nhpEsc(t.p_exclude)}</span></label>`;
             var presence = `<label class="field"><span>${nhpEsc(t.p_presence)}</span><select data-presence="${id}"><option value="">${nhpEsc(t.p_presence_person)}</option>${this._presenceChoices(p.presence)
               .map((e) => `<option value="${nhpEsc(e.id)}"${e.id === p.presence ? ' selected' : ''}>${nhpEsc(e.name)}</option>`)
@@ -578,7 +586,7 @@ export class NotifyHubPanel extends HTMLElement {
                 ? `<div class="picker">${exclude}</div>`
                 : `<div class="picker">${(d.services || []).map((s) => `<label class="check"><input type="checkbox" data-person="${id}" data-channel="${nhpEsc(s)}"${p.channels.includes(s) ? ' checked' : ''}><span>${nhpEsc(this._channel(s))}</span></label>`).join('')}
                   ${p.custom ? `<button type="button" class="btn" data-act="reset" data-person="${id}">${nhpEsc(t.reset)}</button>` : ''}</div>
-                  <div class="picker col1">${presence}${nhxPersonFields(this, p, d, t)}${exclude}</div>`
+                  <div class="picker col1">${presence}${nhxPersonFields(this, p, d, t)}${named}${exclude}</div>`
               : '';
             var where = p.presence ? `${p.home ? t.home : t.away} (${this._entityName(p.presence)})` : p.home ? t.home : t.away;
             var sub = p.excluded ? t.p_excluded : `${where} · ${p.custom ? t.custom : t.found}`;

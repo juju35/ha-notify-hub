@@ -99,6 +99,8 @@ Copy `custom_components/notify_hub/` to `/config/custom_components/notify_hub/`,
 
 ## Configuration
 
+**Only when named** (#41) is optional for each person in Routing. It suppresses general deliveries, including critical broadcasts. Name the person explicitly in `people` or a source rule to reach them. Exclusion takes precedence. Digests are built separately for each recipient and keep the original audience of each message. Explicitly targeted messages can reach someone away from home. Shared channels such as speakers are configured separately.
+
 ### Integration
 
 **Settings → Devices & services → Add integration → Notify Hub**. One instance; everything has a default, so there is nothing to fill in. The **Notify Hub** panel appears in the sidebar (administrators); the rules can also be changed from the integration's **Configure** button.

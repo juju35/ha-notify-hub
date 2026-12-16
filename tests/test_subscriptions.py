@@ -136,3 +136,17 @@ async def test_too_many_sources(hass: HomeAssistant, hass_ws_client, hass_admin_
     client = await hass_ws_client(hass)
     refused = await _ws(client, type=f"{DOMAIN}/mine/save", sources=[f"s{n}" for n in range(201)], priorities=[])
     assert not refused["success"]
+
+
+async def test_named_only_and_private_digest(hass, sent):
+    both_home(hass)
+    entry = await setup_hub(hass, named_only=["person.ben"])
+    assert (await send(hass, message="General", priority="critical"))["people"] == ["Anne"]
+    assert (await send(hass, message="Private", priority="alert", people=["Ben"]))["people"] == ["Ben"]
+    sent.clear()
+    await send(hass, message="Broadcast", priority="digest")
+    await send(hass, message="Personal", priority="digest", people=["person.ben"])
+    assert await entry.runtime_data.async_send_digest() == 2
+    assert "Personal" not in to(sent, ANNE)[0]["message"]
+    assert "Broadcast" not in to(sent, BEN)[0]["message"]
+    assert "Personal" in to(sent, BEN)[0]["message"]

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-17
+
+### Features
+- Opt into named-only delivery per person. Digests respect each message’s requested recipients (#41).
+
 ## 1.1.0 - 2026-12-13
 
 ### Features
