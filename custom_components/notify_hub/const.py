@@ -7,7 +7,7 @@ from typing import Final
 
 DOMAIN: Final = "notify_hub"
 TITLE: Final = "Notify Hub"
-VERSION: Final = "1.1.0"
+VERSION: Final = "1.2.0"
 
 # Priorities, from the most to the least urgent.
 PRIORITY_CRITICAL: Final = "critical"
@@ -44,6 +44,7 @@ CONF_SMS_SERVICE: Final = "sms_service"
 CONF_AWAY_MODE: Final = "away_mode"
 CONF_PEOPLE: Final = "people"  # {person entity: [notify services]}: overrides the channels found
 # [person entity]: people who are never notified (technical accounts, a wall tablet…), listed apart in the panel.
+CONF_NAMED_ONLY: Final = "named_only"
 CONF_EXCLUDED_PEOPLE: Final = "excluded_people"
 # {person entity: entity}: where a person's presence is read instead of the person's own state (a binary sensor of a
 # room presence system such as ESPresence, an input_boolean, a device tracker): `on` or `home` is at home.

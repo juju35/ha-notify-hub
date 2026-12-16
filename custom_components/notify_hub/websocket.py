@@ -28,6 +28,7 @@ from .const import (
     CONF_EXCLUDED_PEOPLE,
     CONF_HIDE_HEADER,
     CONF_LANGUAGES,
+    CONF_NAMED_ONLY,
     CONF_ON_CALL_CALENDAR,
     CONF_PEOPLE,
     CONF_PERSON_QUIET,
@@ -71,6 +72,7 @@ OPTION_SCHEMA = vol.Schema(
         vol.Optional(CONF_AWAY_MODE): bool,
         vol.Optional(CONF_RETENTION_DAYS): vol.All(vol.Coerce(int), vol.Range(min=1, max=90)),
         vol.Optional(CONF_PEOPLE): {str: [str]},
+        vol.Optional(CONF_NAMED_ONLY): [str],
         vol.Optional(CONF_EXCLUDED_PEOPLE): [str],
         vol.Optional(CONF_PRESENCE): {str: vol.Any(None, str)},
         vol.Optional(CONF_HIDE_HEADER): vol.In(HIDE_HEADER_MODES),
@@ -225,6 +227,8 @@ def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         )
     if CONF_PEOPLE in changes:
         changes[CONF_PEOPLE] = {person: channels for person, channels in changes[CONF_PEOPLE].items() if channels}
+    if CONF_NAMED_ONLY in changes:
+        changes[CONF_NAMED_ONLY] = sorted(set(changes[CONF_NAMED_ONLY]))
     if CONF_EXCLUDED_PEOPLE in changes:
         changes[CONF_EXCLUDED_PEOPLE] = sorted(set(changes[CONF_EXCLUDED_PEOPLE]))
     if CONF_PRESENCE in changes:
