@@ -35,7 +35,7 @@ The same notification — the same **topic**, or the same title and message — 
 
 ## Digests
 
-At 08:00 and 19:00 by default, one notification groups everything waiting: the *digest* messages, and the infos kept while nobody was home. **Send the digest now** in the panel sends it at once.
+At 08:00 and 19:00 by default, one notification groups everything waiting: the *digest* messages, and the infos kept while nobody was home. Each recipient's digest is built separately and keeps each message's requested recipients. **Send the digest now** in the panel sends it at once.
 
 ## Escalation of the critical ones
 

@@ -24,7 +24,7 @@ Find it in the **Journal** and read its status:
 
 ## A person gets nothing
 
-In **Routing**, check that they have a channel. If not, their Companion app isn't linked to their person (*Settings → People*): link it, or pick their phone by hand.
+In **Routing**, check that they have a channel, and check that neither **Do not notify this person** nor **Only when named** (for general broadcasts) is ticked. If they have no channel, their Companion app isn't linked to their person (*Settings → People*): link it, or pick their phone by hand.
 
 ## Someone at home is treated as away
 

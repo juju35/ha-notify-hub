@@ -99,8 +99,6 @@ Copy `custom_components/notify_hub/` to `/config/custom_components/notify_hub/`,
 
 ## Configuration
 
-**Only when named** (#41) is optional for each person in Routing. It suppresses general deliveries, including critical broadcasts. Name the person explicitly in `people` or a source rule to reach them. Exclusion takes precedence. Digests are built separately for each recipient and keep the original audience of each message. Explicitly targeted messages can reach someone away from home. Shared channels such as speakers are configured separately.
-
 ### Integration
 
 **Settings → Devices & services → Add integration → Notify Hub**. One instance; everything has a default, so there is nothing to fill in. The **Notify Hub** panel appears in the sidebar (administrators); the rules can also be changed from the integration's **Configure** button.
@@ -217,9 +215,10 @@ In the **Routing** tab, a person's **Channels** editor also sets:
 
 - **Language**: what the hub writes for them (the buttons, the digest, the `translations` given to send) — by default their Home Assistant profile's, else the server's;
 - **Do not disturb**: an entity (a phone's focus sensor, an input boolean) — while it is on, their alerts and infos wait;
-- **Own quiet hours**: a window of their own; their alerts and infos wait for its end, while the others get them at once.
+- **Own quiet hours**: a window of their own; their alerts and infos wait for its end, while the others get them at once;
+- **Only when named**: optional per person; suppresses general deliveries — including critical broadcasts — unless the person is named explicitly in `people` or a source rule. **Do not notify this person** still takes precedence. Digests are built separately for each recipient and keep each message's requested audience. Explicitly targeted messages can reach someone away from home; shared channels such as speakers are configured separately.
 
-Critical notifications always go through.
+Except when **Only when named** or **Do not notify this person** applies, critical notifications always go through.
 
 ### Sources
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 - 2026-12-18
+
+### Fixes
+- Document **Only when named** and per-recipient digests in the user guide and place the option under **Per person** in the README.
+
 ## 1.2.0 - 2026-12-17
 
 ### Features
