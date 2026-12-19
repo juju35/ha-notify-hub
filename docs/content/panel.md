@@ -57,12 +57,12 @@ The escalation of the critical ones and the SMS service, how many days the journ
 
 ### Migration assistant
 
-Already have automations that send to your phones one by one? **Find** lists every step that sends to a phone directly (`notify.mobile_app_…` or `notify.notify`) with what it becomes through the hub: `notify.notify_hub`, the same message, and the person that phone belongs to. Tick the steps, then **Rewrite**: a copy of the file is kept next to it, and the automations are reloaded.
+Already have automations that send to your phones one by one? **Find** lists every step that sends to a phone directly (`notify.mobile_app_…`) with what it becomes through the hub: `notify.notify_hub`, the same message, and the person that phone belongs to. Tick the steps, then **Rewrite**: a copy of the file is kept next to it, and the automations are reloaded.
 
 > [!EXAMPLE]
 > *Front door left open* sends to `notify.mobile_app_alex_phone` with `priority: high`. After **Rewrite**, it goes to `notify.notify_hub` for Alex as an **alert** — held at night, escalated like the others, in the journal.
 
 > [!NOTE]
-> A step that the hub would change is listed but left alone, with the reason: a channel that is not a phone (a Telegram chat), a phone nobody owns, buttons that fire an event. Only the automations and scripts made in the editor are read (`automations.yaml`, `scripts.yaml`).
+> A step that the hub would change is listed but left alone, with the reason: `notify.notify` (its recipients would change), a channel that is not a phone (a Telegram chat), a phone nobody owns, buttons that fire an event. A file that cannot be read (a `!secret` in it) is named. Only the automations and scripts made in the editor are read (`automations.yaml`, `scripts.yaml`).
 
 ![Settings](shot:panel-settings|700)

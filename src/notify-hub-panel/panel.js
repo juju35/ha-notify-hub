@@ -127,13 +127,17 @@ export class NotifyHubPanel extends HTMLElement {
     if (!this._hass) return;
     try {
       var admin = this._admin();
-      var [state, mine, stats] = await Promise.all([
+      var viewing = Object.keys(this._as()).length > 0;
+      var [state, mine, stats, own] = await Promise.all([
         admin ? this._hass.callWS({ type: 'notify_hub/state' }) : null,
         this._hass.callWS({ type: 'notify_hub/mine', ...this._as() }),
         admin && this._tab === 'stats' ? this._hass.callWS({ type: 'notify_hub/stats', days: this._statsDays }) : null,
+        // "View as" someone: the tab's count stays the user's own.
+        viewing ? this._hass.callWS({ type: 'notify_hub/mine' }) : null,
       ]);
       this._data = state;
       this._mineData = mine;
+      this._ownUnread = Number((viewing ? own : mine)?.inbox?.unread) || 0;
       if (stats) this._stats = stats;
       this._error = '';
     } catch (err) {
@@ -149,6 +153,7 @@ export class NotifyHubPanel extends HTMLElement {
 
   async _migrate(ids) {
     var t = this._t();
+    this._toast = '';
     this._mig = Object.assign({ picked: new Set() }, this._mig, { busy: true });
     this._render();
     try {
@@ -159,12 +164,14 @@ export class NotifyHubPanel extends HTMLElement {
       }
       var found = await this._hass.callWS({ type: 'notify_hub/migration/scan' });
       this._mig.items = found.items;
+      this._mig.unreadable = found.unreadable || [];
       this._mig.picked = new Set(found.items.filter((i) => !i.reason).map((i) => i.id));
     } catch (err) {
       this._toast = `${t.error}: ${err?.message || err}`;
     }
     this._mig.busy = false;
-    this._render();
+    if (this._toast) this._flash();
+    else this._render();
   }
 
   _options() {
@@ -224,13 +231,18 @@ export class NotifyHubPanel extends HTMLElement {
     } catch (err) {
       this._toast = `${this._t().error}: ${err?.message || err}`;
     }
+    this._flash();
+    await this._load();
+  }
+
+  // Shows the toast set, then takes it away (a longer one stays longer).
+  _flash() {
     this._render();
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => {
       this._toast = '';
       this._render();
-    }, 2500);
-    await this._load();
+    }, Math.max(2500, String(this._toast || '').length * 60));
   }
 
   _click(ev) {
@@ -519,7 +531,7 @@ export class NotifyHubPanel extends HTMLElement {
     // The top bar hidden (option): the menu button and the round buttons move to the row of the tabs.
     this._set('.top .btns', bare ? '' : buttons);
     this._set('.tabbar .btns', bare ? buttons : '');
-    var unread = Number(this._mineData?.inbox?.unread) || 0;
+    var unread = this._ownUnread || 0;
     this._set('.tabs', tabs.map((tab) => `<button type="button" role="tab" class="tab${tab === this._tab ? ' on' : ''}" aria-selected="${tab === this._tab}" tabindex="${tab === this._tab ? 0 : -1}" data-act="tab" data-tab="${tab}">${nhpEsc(t[`tab_${tab}`])}${tab === 'mine' && unread ? `<span class="cnt-badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>`).join(''));
     var active = this.shadowRoot.activeElement;
     var editing = Object.keys(this._draft).length > 0 || (active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName) && active.closest('.wrap'));

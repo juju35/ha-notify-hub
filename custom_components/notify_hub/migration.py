@@ -1,13 +1,14 @@
 """The migration assistant: the automations and scripts that send to a phone directly, rewritten to go through the hub.
 
 `async_scan` reads the automations and scripts written in the editor (`automations.yaml`, `scripts.yaml`) and lists
-each step that calls a phone's notify action (`notify.mobile_app_…`) or `notify.notify`, with the step the hub would
-use instead: `notify.notify_hub`, the same message, title and data, and as `target` the person that phone belongs to
-(`notify.notify` keeps no target: the hub's rules pick the people). The phone's own keys of `data` that the hub has
-a word for are turned into it: `priority: high` into the alert priority, a critical sound into the critical
-priority, link buttons (`URI`) into the hub's link buttons. A step the hub cannot take as it is stays where it is,
-listed with the reason: another channel than a phone (the hub would change who gets it), a phone no person owns,
-buttons that fire an event (`actions` other than links), an action written as a template.
+each step that calls a phone's notify action (`notify.mobile_app_…`), with the step the hub would use instead:
+`notify.notify_hub`, the same message, title and data, and as `target` the person that phone belongs to. The phone's
+own keys of `data` that the hub has a word for are turned into it: `priority: high` into the alert priority, a
+critical sound into the critical priority (the other `push` keys kept), link buttons (`URI`) into the hub's link
+buttons. A step the hub would change stays where it is, listed with the reason: `notify.notify` (it goes to the first
+phone found; through the hub, its rules would pick the people), another channel than a phone, a phone no person
+owns, buttons that fire an event (`actions` other than links), an action written as a template. A file that cannot be
+read (a `!secret` in it, a YAML error) is named, not taken as empty.
 
 `async_apply` rewrites the steps picked — each one checked to be still the one listed — after a copy of the file
 (`automations.yaml.notify_hub-<time>.bak`), then reloads the automations or the scripts. Automations written
@@ -45,6 +46,7 @@ REASON_NO_PERSON = "no_person"  # a phone no person owns
 REASON_BUTTONS = "buttons"  # buttons that fire an event
 REASON_TEMPLATE = "template"  # the action or its target is a template
 REASON_CHANGED = "changed"  # the file changed since the scan (apply)
+REASON_DEFAULT = "default"  # notify.notify: to the first phone found; through the hub, its rules pick the people
 
 FILES = {"automation": AUTOMATION_CONFIG_PATH, "script": SCRIPT_CONFIG_PATH}
 
@@ -115,14 +117,14 @@ def proposal(hub: NotifyHub, step: dict[str, Any]) -> tuple[dict[str, Any] | Non
     data = copy.deepcopy(step.get("data") or step.get("data_template") or {})
     if not isinstance(data, dict):
         return None, REASON_TEMPLATE
-    target: list[str] | None = None
-    if service.startswith("mobile_app_"):
-        owner = _owner(hub, name)
-        if owner is None:
-            return None, REASON_NO_PERSON
-        target = [owner["entity_id"]]
-    elif service != "notify":
+    if service == "notify":
+        return None, REASON_DEFAULT
+    if not service.startswith("mobile_app_"):
         return None, REASON_CHANNEL
+    owner = _owner(hub, name)
+    if owner is None:
+        return None, REASON_NO_PERSON
+    target = [owner["entity_id"]]
     inner = data.get("data")
     if inner is not None and not isinstance(inner, dict):
         return None, REASON_TEMPLATE
@@ -156,7 +158,14 @@ def _priority(inner: dict[str, Any]) -> str | None:
         or (isinstance(push.get("sound"), dict) and push["sound"].get("critical") in (1, True, "1"))
     )
     if critical or inner.get("channel") == "alarm_stream":
-        for key in ("push", "ttl", "priority", "channel"):
+        # The hub sets the critical sound itself; the other `push` keys (badge, category…) stay.
+        if isinstance(push, dict):
+            rest = {k: v for k, v in push.items() if k not in ("sound", "interruption-level")}
+            if rest:
+                inner["push"] = rest
+            else:
+                inner.pop("push")
+        for key in ("ttl", "priority", "channel"):
             inner.pop(key, None)
         return "critical"
     if str(inner.get("priority") or "").lower() == "high":
@@ -180,7 +189,12 @@ def _links(buttons: Any) -> list[dict[str, str]] | None:
     return out
 
 
+class Unreadable(HomeAssistantError):
+    """A file of automations or scripts that cannot be read (a `!secret` in it, a YAML error)."""
+
+
 def _load(hass: HomeAssistant, kind: str) -> Any:
+    """The file's content; None when there is no such file; Unreadable when it cannot be read."""
     path = hass.config.path(FILES[kind])
     if not os.path.exists(path):
         return None
@@ -188,7 +202,7 @@ def _load(hass: HomeAssistant, kind: str) -> Any:
         return load_yaml(path)
     except HomeAssistantError as err:
         _LOGGER.warning("Notify Hub: %s could not be read (%s)", path, err)
-        return None
+        raise Unreadable(FILES[kind]) from err
 
 
 def _yaml(step: dict[str, Any]) -> str:
@@ -199,8 +213,13 @@ async def async_scan(hub: NotifyHub) -> dict[str, Any]:
     """The steps found, each with its rewrite (or the reason it has none)."""
     hass = hub.hass
     items: list[dict[str, Any]] = []
+    unreadable: list[str] = []
     for kind in FILES:
-        data = await hass.async_add_executor_job(_load, hass, kind)
+        try:
+            data = await hass.async_add_executor_job(_load, hass, kind)
+        except Unreadable:
+            unreadable.append(FILES[kind])
+            continue
         for config_id, alias, actions, base in _configs(kind, data):
             for path, step in _walk(actions):
                 after, reason = proposal(hub, step)
@@ -219,7 +238,7 @@ async def async_scan(hub: NotifyHub) -> dict[str, Any]:
                         "_path": (*base, *path),
                     }
                 )
-    return {"items": [{k: v for k, v in i.items() if not k.startswith("_")} for i in items]}
+    return {"items": [{k: v for k, v in i.items() if not k.startswith("_")} for i in items], "unreadable": unreadable}
 
 
 def _entity(hass: HomeAssistant, kind: str, config_id: str) -> str | None:
@@ -234,7 +253,12 @@ def _entity(hass: HomeAssistant, kind: str, config_id: str) -> str | None:
 def _write(hass: HomeAssistant, kind: str, data: Any) -> str:
     """The file copied aside, then written; the copy's name returned."""
     path = hass.config.path(FILES[kind])
-    backup = f"{path}.notify_hub-{dt_util.now().strftime('%Y%m%d-%H%M%S')}.bak"
+    stamp = dt_util.now().strftime("%Y%m%d-%H%M%S")
+    backup = f"{path}.notify_hub-{stamp}.bak"
+    count = 1
+    while os.path.exists(backup):  # a second rewrite within the same second keeps the first copy
+        count += 1
+        backup = f"{path}.notify_hub-{stamp}-{count}.bak"
     shutil.copy2(path, backup)
     text = dump(data)
     tmp = f"{path}.notify_hub.tmp"

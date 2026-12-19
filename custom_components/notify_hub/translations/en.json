@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Sources",
-        "description": "One rule per source, keyed by its integration (e.g. hue), automation (automation.…) or text, with any of: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Also in the panel's Sources tab. Also url (link when tapped), channel (Android channel) and conditions (Home Assistant conditions: while false, only the name, icon, color, link and channel apply).",
+        "description": "One rule per source, keyed by its integration (e.g. hue), automation (automation.…) or text, with any of: name, icon (mdi:…), color (#rrggbb), url (link when tapped), channel (Android channel), priority, people, ignore_quiet, dedup_minutes, muted, and conditions (Home Assistant conditions: while false, only the name, icon, color, link and channel apply). Also in the panel's Sources tab.",
         "data": {
           "sources": "Rules per source",
           "capture_persistent": "Persistent notifications",

@@ -57,7 +57,7 @@ Home Assistant integration that puts **one hub in front of all your notification
 - **Escalation in steps** — any number of steps (who, which channel, after how long), with an **on-call calendar** naming who to wake
 - **Statistics** — a panel tab with the notifications per day, per priority and per source, the acknowledgement rate and time, and the noisy sources to send to the digest in one click
 - **Inbox** — each person's received notifications, unread ones marked, in *My notifications* and on the card (`mine: true`); an administrator opens anyone's *My notifications* (**View as**) to set it up for them
-- **Migration assistant** — finds the automations and scripts that still send to a phone directly (`notify.mobile_app_…`, `notify.notify`) and rewrites the steps you tick to go through the hub, after a copy of the file
+- **Migration assistant** — finds the automations and scripts that still send to a phone directly (`notify.mobile_app_…`) and rewrites the steps you tick to go through the hub, after a copy of the file
 - **Automations** — events and device triggers when a notification is acknowledged, snoozed, resolved, escalated or one of its buttons pressed; the away mode as a switch
 - **Panel** (administrators) — journal with filters (by status or source), people and channels, rules, sources, statistics, settings and test buttons; a red badge on the sidebar entry while something waits for an acknowledgement; the top bar can be hidden (Settings tab), the tabs staying with the menu and the buttons
 - **Card** — today's figures and the latest notifications, with the Acknowledge and Later buttons, or the user's own inbox
@@ -246,7 +246,7 @@ safety:
 garden:
   muted: true              # kept in the journal, sent to nobody (critical ones still sent)
 doors:
-  url: /lovelace/doors     # opened when one of its notifications is tapped (a `url` given to send wins)
+  url: /lovelace/doors     # opened when tapped: a dashboard, https://…, app://… or entityId:… (a `url` given to send wins)
   channel: Doors           # Android notification channel: its sound and importance are set on the phone
 washer:
   priority: digest
@@ -298,7 +298,7 @@ The choices apply after the routing above: when everyone at home turned a notifi
 
 ### Migration assistant
 
-The **Settings** tab's **Migration assistant** reads the automations and scripts made in the editor (`automations.yaml`, `scripts.yaml`) and lists every step that sends to a phone directly — `notify.mobile_app_…` or `notify.notify`, inside `choose`, `if`, `parallel` or `repeat` too — with the step the hub would use instead:
+The **Settings** tab's **Migration assistant** reads the automations and scripts made in the editor (`automations.yaml`, `scripts.yaml`) and lists every step that sends to a phone directly — `notify.mobile_app_…`, inside `choose`, `if`, `parallel` or `repeat` too — with the step the hub would use instead:
 
 ```yaml
 # Now
@@ -311,12 +311,12 @@ The **Settings** tab's **Migration assistant** reads the automations and scripts
 - action: notify.notify_hub
   data:
     message: Front door open
-    target: [person.alex]   # the person that phone belongs to (none for notify.notify: the hub's rules pick)
+    target: [person.alex]   # the person that phone belongs to
     data:
       priority: alert       # priority: high → alert, a critical sound → critical
 ```
 
-The title, the other keys of `data` and the step's own keys (`alias`, `enabled`…) are kept; the phone's link buttons (`URI`) become the hub's link buttons. **Rewrite** changes the steps ticked, after a copy of each file (`automations.yaml.notify_hub-<time>.bak` next to it), then reloads the automations or the scripts. A step is listed but left as it is when the hub would change what it does: another channel than a phone (a Telegram chat, an SMS service), a phone no person owns, buttons that fire an event, an action written as a template. Automations kept elsewhere (packages, other included files) are not read.
+The title, the other keys of `data` and the step's own keys (`alias`, `enabled`…) are kept; the phone's link buttons (`URI`) become the hub's link buttons, and the other `push` keys of a critical one (a badge, a category) stay. **Rewrite** changes the steps ticked, after a copy of each file (`automations.yaml.notify_hub-<time>.bak` next to it), then reloads the automations or the scripts. A step is listed but left as it is when the hub would change what it does: `notify.notify` (it goes to the first phone found, where the hub would pick the people by its rules), another channel than a phone (a Telegram chat, an SMS service), a phone no person owns, buttons that fire an event, an action written as a template. A file that cannot be read (a `!secret` in it, a YAML error) is named instead of being taken as empty; an `!include` in it is written out in full by the rewrite, as the automation editor does. Automations kept elsewhere (packages, other included files) are not read.
 
 ### Entities
 

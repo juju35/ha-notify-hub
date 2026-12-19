@@ -224,8 +224,11 @@ RULE_SCHEMA = vol.Schema(
         vol.Optional("ignore_quiet"): bool,
         vol.Optional("dedup_minutes"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("muted"): bool,
-        # A dashboard path (/lovelace/…), a link (https://…) or an app (app://…), as the Companion app opens it.
-        vol.Optional("url"): vol.Any(None, "", vol.All(str, vol.Length(max=500), vol.Match(r"^(/|https?://|app://)"))),
+        # A dashboard path (/lovelace/…, not //host: another site), a link (https://…), an app (app://…) or an entity's
+        # more-info (entityId:…), as the Companion app opens it.
+        vol.Optional("url"): vol.Any(
+            None, "", vol.All(str, vol.Length(max=500), vol.Match(r"^(/(?!/)|https?://|app://|entityId:)"))
+        ),
         # An Android notification channel (sound, vibration, importance set on the phone, per channel).
         vol.Optional("channel"): vol.Any(None, "", vol.All(str, vol.Length(max=64), vol.Match(r"^[\w .-]+$"))),
         # Checked in full (Home Assistant's condition schemas) by conditions.async_validate when saved.

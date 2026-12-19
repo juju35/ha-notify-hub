@@ -22,13 +22,16 @@ export var nhmMigration = (panel, t) => {
           return `<div class="mig-row"><div class="phead">${head}${pick}</div>${diff}</div>`;
         })
         .join('')
-    : `<div class="empty">${nhpEsc(t.mig_none)}</div>`;
+    : (m.unreadable || []).length
+      ? ''
+      : `<div class="empty">${nhpEsc(t.mig_none)}</div>`;
   var count = m.items.length ? `<span class="muted">${nhpEsc(nhpFill(t.mig_found, { n: m.items.length, k: ready.length }))}</span>` : '';
   var apply = ready.length
     ? `<button type="button" class="btn primary" data-act="mig-apply"${m.picked.size && !m.busy ? '' : ' disabled'}>${nhpEsc(nhpFill(t.mig_apply, { n: m.picked.size }))}</button>`
     : '';
+  var unreadable = (m.unreadable || []).length ? `<p class="muted wrapline">${nhpEsc(nhpFill(t.mig_unreadable, { f: m.unreadable.join(', ') }))}</p>` : '';
   var done = m.done ? `<p class="muted wrapline">${nhpEsc(nhpFill(t.mig_done, { n: m.done.applied.length, f: m.done.backups.join(', ') || '—' }))}</p>` : '';
-  return `<div class="card form">${intro}<div class="chips">${count}</div>${rows}${done}<div class="actions">${find}${apply}</div></div>`;
+  return `<div class="card form">${intro}<div class="chips">${count}</div>${unreadable}${rows}${done}<div class="actions">${find}${apply}</div></div>`;
 };
 
 // The person whose "My notifications" an administrator opens: themselves (empty), or anyone.

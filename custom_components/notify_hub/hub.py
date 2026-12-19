@@ -398,7 +398,14 @@ class NotifyHub(HubFeatures):
         self._unsubs.append(async_track_time_interval(self.hass, self._async_tick, TICK))
         self._unsubs.append(self.hass.bus.async_listen(EVENT_ACTION, self._async_on_action))
         self.capture.async_sync()
+        self._prepare_conditions()
         self.features_load()
+
+    def _prepare_conditions(self) -> None:
+        """The sources' conditions checked ahead, for the captured notifications' delay (capture.py)."""
+        self.hass.async_create_task(
+            self.rule_conditions.async_prepare(self.options.get(CONF_SOURCES) or {}), "notify_hub conditions"
+        )
 
     @callback
     def async_options_updated(self) -> None:
@@ -406,6 +413,7 @@ class NotifyHub(HubFeatures):
         self.capture.async_sync()
         self._user_langs.clear()
         self.rule_conditions.clear()
+        self._prepare_conditions()
         self._changed()
 
     async def async_unload(self) -> None:
@@ -674,9 +682,11 @@ class NotifyHub(HubFeatures):
         if entry.get("image"):
             data.setdefault("image", entry["image"])
         if critical:
-            data.setdefault(
-                "push", {"sound": {"name": "default", "critical": 1, "volume": 1.0}, "interruption-level": "critical"}
-            )
+            # The critical sound, also when the caller gave other `push` keys (a badge, a category).
+            push = dict(data["push"]) if isinstance(data.get("push"), dict) else {}
+            push.setdefault("sound", {"name": "default", "critical": 1, "volume": 1.0})
+            push.setdefault("interruption-level", "critical")
+            data["push"] = push
             data.setdefault("ttl", 0)
             data.setdefault("priority", "high")
             data.setdefault("channel", "alarm_stream")

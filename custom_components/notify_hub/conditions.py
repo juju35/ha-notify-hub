@@ -53,8 +53,25 @@ class RuleConditions:
     def clear(self) -> None:
         self._checks.clear()
 
+    async def async_prepare(self, sources: dict[str, Any]) -> None:
+        """Build the checks of every source's conditions ahead (met_now reads them without waiting)."""
+        for key, rule in sources.items():
+            if isinstance(rule, dict) and rule.get("conditions"):
+                await self._check(key, _as_list(rule["conditions"]))
+
+    def met_now(self, key: str, rule: dict[str, Any]) -> bool | None:
+        """Whether the rule's conditions are true now, from the checks already built (async_prepare); None when its
+        check is not built yet. Used where nothing can wait (a captured notification's delay)."""
+        conditions = rule.get("conditions")
+        if not conditions:
+            return True
+        cached = self._checks.get(key)
+        if cached is None or cached[0] != _raw(_as_list(conditions)):
+            return None
+        return cached[1] is not None and _run(key, cached[1], {})
+
     async def _check(self, key: str, conditions: list[Any]) -> Callable[..., bool] | None:
-        raw = json.dumps(conditions, sort_keys=True, default=str)
+        raw = _raw(conditions)
         cached = self._checks.get(key)
         if cached is not None and cached[0] == raw:
             return cached[1]
@@ -74,23 +91,34 @@ class RuleConditions:
         conditions = rule.get("conditions")
         if not conditions:
             return True
-        check = await self._check(key, conditions if isinstance(conditions, list) else [conditions])
-        if check is None:
-            return False
-        variables = {
-            "notification": {
-                "title": entry.get("title") or "",
-                "message": entry.get("message") or "",
-                "priority": entry.get("priority"),
-                "source": entry.get("source") or "",
-                "topic": entry.get("topic") or "",
-            }
+        check = await self._check(key, _as_list(conditions))
+        return check is not None and _run(key, check, entry)
+
+
+def _as_list(conditions: Any) -> list[Any]:
+    return list(conditions) if isinstance(conditions, list) else [conditions]
+
+
+def _raw(conditions: list[Any]) -> str:
+    return json.dumps(conditions, sort_keys=True, default=str)
+
+
+def _run(key: str, check: Callable[..., bool], entry: dict[str, Any]) -> bool:
+    """The check run with the notification as `notification` (empty fields when there is none yet)."""
+    variables = {
+        "notification": {
+            "title": entry.get("title") or "",
+            "message": entry.get("message") or "",
+            "priority": entry.get("priority"),
+            "source": entry.get("source") or "",
+            "topic": entry.get("topic") or "",
         }
-        try:
-            return bool(check(variables))
-        except Exception:  # noqa: BLE001 — a template raising must not stop the notification
-            _LOGGER.exception("Notify Hub: the conditions of the source %s failed", key)
-            return False
+    }
+    try:
+        return bool(check(variables))
+    except Exception:  # noqa: BLE001 — a template raising must not stop the notification
+        _LOGGER.exception("Notify Hub: the conditions of the source %s failed", key)
+        return False
 
 
 def look_of(rule: dict[str, Any]) -> dict[str, Any]:
