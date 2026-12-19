@@ -51,6 +51,8 @@ from .const import (
     CONF_SPEAKERS,
     CONF_TTS_ENGINE,
     CONF_TTS_PRIORITIES,
+    CONF_TTS_RESTORE,
+    CONF_TTS_VOLUME,
     DEFAULT_BURST_COUNT,
     DEFAULT_BURST_MINUTES,
     DEFAULT_DEDUP_MINUTES,
@@ -67,7 +69,7 @@ from .const import (
 )
 from .features import SPEAKERS_SCHEMA, STEPS_SCHEMA
 from .hub import parse_time
-from .sources import SOURCES_SCHEMA, clean_sources
+from .sources import SOURCES_SCHEMA, async_check_sources
 
 
 def default_options() -> dict[str, Any]:
@@ -131,6 +133,8 @@ class NotifyHubOptionsFlow(OptionsFlow):
                     CONF_BURST_MINUTES: int(user_input[CONF_BURST_MINUTES]),
                     CONF_TTS_ENGINE: user_input.get(CONF_TTS_ENGINE),
                     CONF_TTS_PRIORITIES: list(user_input.get(CONF_TTS_PRIORITIES) or []),
+                    CONF_TTS_VOLUME: user_input.get(CONF_TTS_VOLUME),
+                    CONF_TTS_RESTORE: bool(user_input.get(CONF_TTS_RESTORE, True)),
                     CONF_SPEAKERS: speakers,
                     CONF_ESCALATION_STEPS: steps,
                     CONF_ON_CALL_CALENDAR: user_input.get(CONF_ON_CALL_CALENDAR),
@@ -138,6 +142,10 @@ class NotifyHubOptionsFlow(OptionsFlow):
                 for key in (CONF_TTS_ENGINE, CONF_SPEAKERS, CONF_ESCALATION_STEPS, CONF_ON_CALL_CALENDAR):
                     if not data[key]:
                         data.pop(key)
+                if data[CONF_TTS_VOLUME] in (None, ""):
+                    data.pop(CONF_TTS_VOLUME)
+                else:
+                    data[CONF_TTS_VOLUME] = int(data[CONF_TTS_VOLUME])
                 return self.async_create_entry(data=data)
         schema = vol.Schema(
             {
@@ -168,6 +176,14 @@ class NotifyHubOptionsFlow(OptionsFlow):
                     )
                 ),
                 vol.Optional(
+                    CONF_TTS_VOLUME, description={"suggested_value": current.get(CONF_TTS_VOLUME)}
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=0, max=100, step=1, unit_of_measurement="%", mode=NumberSelectorMode.SLIDER
+                    )
+                ),
+                vol.Required(CONF_TTS_RESTORE, default=bool(current.get(CONF_TTS_RESTORE, True))): BooleanSelector(),
+                vol.Optional(
                     CONF_SPEAKERS, description={"suggested_value": list(current.get(CONF_SPEAKERS) or [])}
                 ): ObjectSelector(),
                 vol.Optional(
@@ -187,7 +203,7 @@ class NotifyHubOptionsFlow(OptionsFlow):
         current = self.config_entry.options
         if user_input is not None:
             try:
-                sources = clean_sources(SOURCES_SCHEMA(user_input.get(CONF_SOURCES) or {}))
+                sources = await async_check_sources(self.hass, SOURCES_SCHEMA(user_input.get(CONF_SOURCES) or {}))
             except vol.Invalid:
                 errors[CONF_SOURCES] = "invalid_sources"
             try:

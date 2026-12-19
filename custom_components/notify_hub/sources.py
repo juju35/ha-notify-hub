@@ -15,9 +15,11 @@ itself left aside); the automation itself when it only uses those. Called by an 
 automation (another integration's notify service set to `notify.notify_hub`, or its own call to `notify_hub.send`): that
 integration, read from the call stack.
 
-Each source may have, in the options (`sources`): a name, an icon (mdi:), a color, a forced priority, its own
-people, its own duplicate delay, quiet hours ignored, or be muted (kept in the journal, sent to nobody; its
-critical ones still sent).
+Each source may have, in the options (`sources`): a name, an icon (mdi:), a color, a link opened when its
+notifications are tapped (`url`), an Android notification channel (`channel`), a forced priority, its own people, its
+own duplicate delay, quiet hours ignored, or be muted (kept in the journal, sent to nobody; its critical ones still
+sent) — and `conditions` (Home Assistant conditions, see conditions.py): while they are not met, only the look (name,
+icon, color, link, channel) applies.
 """
 
 from __future__ import annotations
@@ -31,9 +33,11 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.const import Platform
 from homeassistant.core import Context, HomeAssistant, State, split_entity_id
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_loaded_integration
 from homeassistant.util import slugify
+from homeassistant.util.yaml import parse_yaml
 
 from .const import PRIORITIES
 
@@ -65,7 +69,19 @@ NEUTRAL_PLATFORMS = frozenset(
 )
 # Entity domains of Home Assistant's own entities (platforms are not domains: `sensor` is never an integration).
 _ENTITY_DOMAINS = frozenset(p.value for p in Platform)
-RULE_KEYS = ("name", "icon", "color", "priority", "people", "ignore_quiet", "dedup_minutes", "muted")
+RULE_KEYS = (
+    "name",
+    "icon",
+    "color",
+    "url",
+    "channel",
+    "priority",
+    "people",
+    "ignore_quiet",
+    "dedup_minutes",
+    "muted",
+    "conditions",
+)
 
 
 def integration_name(hass: HomeAssistant, domain: str) -> str:
@@ -190,6 +206,8 @@ def clean_rule(rule: dict[str, Any]) -> dict[str, Any]:
         value = rule.get(key)
         if value is None or value == "" or value == [] or value is False:
             continue
+        if key == "conditions" and isinstance(value, dict):
+            value = [value]
         out[key] = value
     return out
 
@@ -206,6 +224,13 @@ RULE_SCHEMA = vol.Schema(
         vol.Optional("ignore_quiet"): bool,
         vol.Optional("dedup_minutes"): vol.Any(None, "", vol.All(vol.Coerce(int), vol.Range(min=0, max=1440))),
         vol.Optional("muted"): bool,
+        # A dashboard path (/lovelace/…), a link (https://…) or an app (app://…), as the Companion app opens it.
+        vol.Optional("url"): vol.Any(None, "", vol.All(str, vol.Length(max=500), vol.Match(r"^(/|https?://|app://)"))),
+        # An Android notification channel (sound, vibration, importance set on the phone, per channel).
+        vol.Optional("channel"): vol.Any(None, "", vol.All(str, vol.Length(max=64), vol.Match(r"^[\w .-]+$"))),
+        # Checked in full (Home Assistant's condition schemas) by conditions.async_validate when saved.
+        # A list of conditions, one, or the YAML of either (the panel's editor).
+        vol.Optional("conditions"): vol.Any(None, "", str, dict, [dict]),
     }
 )
 SOURCES_SCHEMA = vol.Schema({str: RULE_SCHEMA})
@@ -217,4 +242,27 @@ def clean_sources(sources: dict[str, dict]) -> dict[str, dict]:
     for key, rule in sources.items():
         if key and (cleaned := clean_rule({k: v.strip() if isinstance(v, str) else v for k, v in rule.items()})):
             out[key] = cleaned
+    return out
+
+
+async def async_check_sources(hass: HomeAssistant, sources: dict[str, dict]) -> dict[str, dict]:
+    """The rules cleaned (clean_sources) with their conditions checked; vol.Invalid names the source at fault."""
+    from .conditions import async_validate  # noqa: PLC0415 — conditions.py imports Home Assistant's condition helper
+
+    out = {}
+    for key, rule in clean_sources(sources).items():
+        if isinstance(rule.get("conditions"), str):
+            try:
+                rule["conditions"] = parse_yaml(rule["conditions"]) or None
+            except HomeAssistantError as err:
+                raise vol.Invalid(f"{key}: conditions: {err}") from err
+        if rule.get("conditions"):
+            try:
+                rule["conditions"] = await async_validate(hass, rule["conditions"])
+            except vol.Invalid as err:
+                raise vol.Invalid(f"{key}: {err}") from err
+        else:
+            rule.pop("conditions", None)
+        if rule:
+            out[key] = rule
     return out

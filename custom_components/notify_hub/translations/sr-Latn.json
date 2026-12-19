@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Izvori",
-        "description": "Jedno pravilo po izvoru, po integraciji (npr. hue), automatizaciji (automation.…) ili tekstu, sa bilo kojim od: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. I na kartici Izvori panela.",
+        "description": "Jedno pravilo po izvoru, po integraciji (npr. hue), automatizaciji (automation.…) ili tekstu, sa bilo kojim od: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. I na kartici Izvori panela. Takođe url (veza na dodir), channel (Android kanal) i conditions (Home Assistant uslovi: dok su netačni, važe samo ime, ikona, boja, veza i kanal).",
         "data": {
           "sources": "Pravila po izvoru",
           "capture_persistent": "Trajna obaveštenja",
@@ -75,6 +75,8 @@
           "burst_minutes": "Prozor naleta",
           "tts_engine": "Pretvaranje teksta u govor",
           "tts_priorities": "Najavljeni prioriteti",
+          "tts_volume": "Jačina najava",
+          "tts_restore": "Vrati jačinu",
           "speakers": "Zvučnici",
           "escalation_steps": "Koraci eskalacije",
           "on_call_calendar": "Kalendar dežurstva"
@@ -83,7 +85,9 @@
           "burst_count": "Iznad ovog broja obaveštenja jednog izvora u prozoru, sledeća idu kao jedan pregled (0: isključeno).",
           "speakers": "Lista speaker (media_player.… ili assist_satellite.…) sa opcionim presence entitetom (senzor sobe): najavljuje kada je soba zauzeta, ili bez presence kada je neko kod kuće.",
           "escalation_steps": "Lista koraka umesto eskalacije iz koraka Pravila: after (minuti od prethodnog koraka), people, channels (notify usluge), on_call (osoba navedena u kalendaru dežurstva).",
-          "on_call_calendar": "Naslov tekućeg događaja imenuje dežurnu osobu."
+          "on_call_calendar": "Naslov tekućeg događaja imenuje dežurnu osobu.",
+          "tts_volume": "Jačina plejera za najavu (prazno: njihova).",
+          "tts_restore": "Posle najave svaki plejer se vraća na svoju jačinu."
         }
       }
     },

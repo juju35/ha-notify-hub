@@ -1,5 +1,6 @@
-"""WebSocket commands of the panel: its state, acknowledge, send a test or the digest now, save the options (for the
-administrators), and "My notifications" (for every user: what the person linked to their account receives)."""
+"""WebSocket commands of the panel: its state, acknowledge, send a test or the digest now, save the options, the
+migration assistant (for the administrators), and "My notifications" (for every user: what the person linked to their
+account receives; an administrator may open anyone's, "View as")."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
 
 from .capture import CAPTURE_RULES_SCHEMA
 from .const import (
@@ -45,6 +47,8 @@ from .const import (
     CONF_SUBSCRIPTIONS,
     CONF_TTS_ENGINE,
     CONF_TTS_PRIORITIES,
+    CONF_TTS_RESTORE,
+    CONF_TTS_VOLUME,
     DOMAIN,
     HIDE_HEADER_MODES,
     MAX_JOURNAL,
@@ -55,7 +59,8 @@ from .const import (
 )
 from .features import SPEAKERS_SCHEMA, STEPS_SCHEMA
 from .hub import NotifyHub, parse_time
-from .sources import SOURCES_SCHEMA, clean_sources, integrations
+from .migration import async_apply, async_scan
+from .sources import SOURCES_SCHEMA, async_check_sources, integrations
 
 # What the panel may change, and how each value is checked.
 OPTION_SCHEMA = vol.Schema(
@@ -88,6 +93,8 @@ OPTION_SCHEMA = vol.Schema(
         vol.Optional(CONF_BURST_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=1, max=120)),
         vol.Optional(CONF_TTS_ENGINE): vol.Any(None, str),
         vol.Optional(CONF_TTS_PRIORITIES): [vol.In(PRIORITIES)],
+        vol.Optional(CONF_TTS_VOLUME): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=100))),
+        vol.Optional(CONF_TTS_RESTORE): bool,
         vol.Optional(CONF_SPEAKERS): SPEAKERS_SCHEMA,
         vol.Optional(CONF_ESCALATION_STEPS): STEPS_SCHEMA,
         vol.Optional(CONF_ON_CALL_CALENDAR): vol.Any(None, str),
@@ -120,6 +127,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_resolve,
         ws_press,
         ws_stats,
+        ws_migration_scan,
+        ws_migration_apply,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -206,8 +215,8 @@ async def ws_digest(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 
 @websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/save", vol.Required("options"): dict})
-@callback
-def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+@websocket_api.async_response
+async def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Merge the changed options into the entry's; a person with no channel listed goes back to the ones found."""
     hub = _hub(hass)
     if hub is None:
@@ -236,7 +245,11 @@ def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
             person: entity.strip() for person, entity in changes[CONF_PRESENCE].items() if (entity or "").strip()
         }
     if CONF_SOURCES in changes:
-        changes[CONF_SOURCES] = clean_sources(changes[CONF_SOURCES])
+        try:
+            changes[CONF_SOURCES] = await async_check_sources(hass, changes[CONF_SOURCES])
+        except vol.Invalid as err:
+            connection.send_error(msg["id"], "invalid", str(err))
+            return
     for key in (CONF_LANGUAGES, CONF_DND):
         if key in changes:
             changes[key] = {person: value.strip() for person, value in changes[key].items() if (value or "").strip()}
@@ -253,6 +266,8 @@ def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
     for key in (CONF_SMS_SERVICE, CONF_TTS_ENGINE, CONF_ON_CALL_CALENDAR):
         if not options.get(key):
             options.pop(key, None)
+    if options.get(CONF_TTS_VOLUME) is None:
+        options.pop(CONF_TTS_VOLUME, None)
     hass.config_entries.async_update_entry(hub.entry, options=options)
     connection.send_result(msg["id"], {"options": options})
 
@@ -346,30 +361,47 @@ def _mine(hub: NotifyHub, person: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def _person_for(
+    hub: NotifyHub, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> dict[str, Any] | None:
+    """The person the request is about: the one linked to the user, or — an administrator's "View as" — the one
+    named by `person`. Raises Unauthorized when a user who is not an administrator names one."""
+    wanted = msg.get("person")
+    if wanted:
+        if not connection.user.is_admin:
+            raise Unauthorized
+        return next((p for p in hub.people() if p["entity_id"] == wanted), None)
+    return hub.person_of_user(connection.user.id)
+
+
 def _own_person(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> tuple[NotifyHub, dict[str, Any]] | None:
-    """The hub and the person linked to the connection's user; None (the error sent) when either is missing."""
+    """The hub and the person the request is about (_person_for); None (the error sent) when either is missing."""
     hub = _hub(hass)
     if hub is None:
         _not_loaded(connection, msg)
         return None
-    person = hub.person_of_user(connection.user.id)
+    person = _person_for(hub, connection, msg)
     if person is None:
         connection.send_error(msg["id"], "no_person", "No person is linked to this user")
         return None
     return hub, person
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mine"})
+# An administrator's "View as": the person whose "My notifications" are shown and changed.
+_AS = {vol.Optional("person"): vol.All(str, vol.Length(max=255))}
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mine", **_AS})
 @callback
 def ws_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Any user: the notifications the person linked to their account receives."""
+    """Any user: the notifications the person linked to their account receives (an administrator: anyone's)."""
     hub = _hub(hass)
     if hub is None:
         _not_loaded(connection, msg)
         return
-    connection.send_result(msg["id"], _mine(hub, hub.person_of_user(connection.user.id)))
+    connection.send_result(msg["id"], _mine(hub, _person_for(hub, connection, msg)))
 
 
 @websocket_api.websocket_command(
@@ -377,11 +409,13 @@ def ws_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         vol.Required("type"): f"{DOMAIN}/mine/save",
         vol.Required("sources"): vol.All([vol.All(str, vol.Length(max=255))], vol.Length(max=MAX_TURNED_OFF)),
         vol.Required("priorities"): [vol.In(OPTIONAL_PRIORITIES)],
+        **_AS,
     }
 )
 @callback
 def ws_mine_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Any user: save what the person linked to their account turned off — only theirs, never another person's."""
+    """Any user: save what the person linked to their account turned off — only theirs, never another person's
+    (an administrator, with `person`: that person's)."""
     if (found := _own_person(hass, connection, msg)) is None:
         return
     hub, person = found
@@ -395,15 +429,45 @@ def ws_mine_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     if not subscriptions:
         options.pop(CONF_SUBSCRIPTIONS)
     hass.config_entries.async_update_entry(hub.entry, options=options)
-    connection.send_result(msg["id"], _mine(hub, hub.person_of_user(connection.user.id)))
+    connection.send_result(msg["id"], _mine(hub, _person_for(hub, connection, msg)))
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mine/read"})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mine/read", **_AS})
 @callback
 def ws_mine_read(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Any user: their inbox read up to now — only theirs."""
+    """Any user: their inbox read up to now — only theirs (an administrator, with `person`: that person's)."""
     if (found := _own_person(hass, connection, msg)) is None:
         return
     hub, person = found
     hub.mark_read(person["entity_id"])
-    connection.send_result(msg["id"], _mine(hub, hub.person_of_user(connection.user.id)))
+    connection.send_result(msg["id"], _mine(hub, _person_for(hub, connection, msg)))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/migration/scan"})
+@websocket_api.async_response
+async def ws_migration_scan(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """The automations and scripts that send to a phone directly, with the step the hub would use (migration.py)."""
+    if (hub := _hub(hass)) is None:
+        return _not_loaded(connection, msg)
+    connection.send_result(msg["id"], await async_scan(hub))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/migration/apply",
+        vol.Required("ids"): vol.All([vol.All(str, vol.Length(max=500))], vol.Length(min=1, max=500)),
+    }
+)
+@websocket_api.async_response
+async def ws_migration_apply(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Rewrite the steps picked, after a copy of each file changed; the automations or scripts reloaded."""
+    if (hub := _hub(hass)) is None:
+        return _not_loaded(connection, msg)
+    try:
+        result = await async_apply(hub, msg["ids"])
+    except (OSError, HomeAssistantError) as err:
+        connection.send_error(msg["id"], "migration_failed", str(err))
+        return
+    connection.send_result(msg["id"], result)

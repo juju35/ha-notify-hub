@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Sources",
-        "description": "One rule per source, keyed by its integration (e.g. hue), automation (automation.…) or text, with any of: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Also in the panel's Sources tab.",
+        "description": "One rule per source, keyed by its integration (e.g. hue), automation (automation.…) or text, with any of: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Also in the panel's Sources tab. Also url (link when tapped), channel (Android channel) and conditions (Home Assistant conditions: while false, only the name, icon, color, link and channel apply).",
         "data": {
           "sources": "Rules per source",
           "capture_persistent": "Persistent notifications",
@@ -75,6 +75,8 @@
           "burst_minutes": "Burst window",
           "tts_engine": "Text-to-speech",
           "tts_priorities": "Priorities announced",
+          "tts_volume": "Announcement volume",
+          "tts_restore": "Put the volume back",
           "speakers": "Speakers",
           "escalation_steps": "Escalation steps",
           "on_call_calendar": "On-call calendar"
@@ -83,7 +85,9 @@
           "burst_count": "Past this many notifications of one source within the window, the next ones are sent as one summary (0: off).",
           "speakers": "A list of speaker (media_player.… or assist_satellite.…) with an optional presence entity (the room's sensor): it announces when its room is occupied, or, without presence, when someone is home.",
           "escalation_steps": "A list of steps replacing the escalation of the Rules step: after (minutes since the previous step), people, channels (notify services), on_call (the person named by the on-call calendar).",
-          "on_call_calendar": "The title of its current event names the person on call."
+          "on_call_calendar": "The title of its current event names the person on call.",
+          "tts_volume": "The volume media players are set to for an announcement (empty: their own).",
+          "tts_restore": "After the announcement, each player goes back to its own volume."
         }
       }
     },

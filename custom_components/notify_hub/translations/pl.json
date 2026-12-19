@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Źródła",
-        "description": "Jedna reguła na źródło, według integracji (np. hue), automatyzacji (automation.…) lub tekstu, z dowolnymi polami: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Także w karcie Źródła panelu.",
+        "description": "Jedna reguła na źródło, według integracji (np. hue), automatyzacji (automation.…) lub tekstu, z dowolnymi polami: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Także w karcie Źródła panelu. Także url (link po dotknięciu), channel (kanał Android) i conditions (warunki Home Assistant: dopóki fałszywe, obowiązują tylko nazwa, ikona, kolor, link i kanał).",
         "data": {
           "sources": "Reguły źródeł",
           "capture_persistent": "Powiadomienia trwałe",
@@ -75,6 +75,8 @@
           "burst_minutes": "Okno serii",
           "tts_engine": "Synteza mowy",
           "tts_priorities": "Ogłaszane priorytety",
+          "tts_volume": "Głośność komunikatów",
+          "tts_restore": "Przywróć głośność",
           "speakers": "Głośniki",
           "escalation_steps": "Etapy eskalacji",
           "on_call_calendar": "Kalendarz dyżurów"
@@ -83,7 +85,9 @@
           "burst_count": "Powyżej tylu powiadomień z jednego źródła w oknie kolejne idą jako jedno podsumowanie (0: wyłączone).",
           "speakers": "Lista speaker (media_player.… lub assist_satellite.…) z opcjonalną encją presence (czujnik pokoju): ogłasza, gdy pokój jest zajęty, a bez presence, gdy ktoś jest w domu.",
           "escalation_steps": "Lista etapów zastępująca eskalację z kroku Reguły: after (minuty od poprzedniego etapu), people, channels (usługi notify), on_call (osoba wskazana w kalendarzu dyżurów).",
-          "on_call_calendar": "Tytuł bieżącego wydarzenia wskazuje osobę na dyżurze."
+          "on_call_calendar": "Tytuł bieżącego wydarzenia wskazuje osobę na dyżurze.",
+          "tts_volume": "Głośność odtwarzaczy na czas komunikatu (puste: ich własna).",
+          "tts_restore": "Po komunikacie każdy odtwarzacz wraca do swojej głośności."
         }
       }
     },

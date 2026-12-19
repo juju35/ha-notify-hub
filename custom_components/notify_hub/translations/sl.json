@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Viri",
-        "description": "Eno pravilo na vir, po integraciji (npr. hue), avtomatizaciji (automation.…) ali besedilu, s katerim koli od: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Tudi na zavihku Viri na plošči.",
+        "description": "Eno pravilo na vir, po integraciji (npr. hue), avtomatizaciji (automation.…) ali besedilu, s katerim koli od: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Tudi na zavihku Viri na plošči. Tudi url (povezava ob dotiku), channel (kanal Android) in conditions (pogoji Home Assistant: dokler so napačni, veljajo le ime, ikona, barva, povezava in kanal).",
         "data": {
           "sources": "Pravila virov",
           "capture_persistent": "Trajna obvestila",
@@ -75,6 +75,8 @@
           "burst_minutes": "Okno izbruha",
           "tts_engine": "Pretvorba besedila v govor",
           "tts_priorities": "Napovedane prioritete",
+          "tts_volume": "Glasnost obvestil",
+          "tts_restore": "Vrni glasnost",
           "speakers": "Zvočniki",
           "escalation_steps": "Koraki stopnjevanja",
           "on_call_calendar": "Koledar dežurstev"
@@ -83,7 +85,9 @@
           "burst_count": "Nad tem številom obvestil enega vira v oknu gredo naslednja kot en povzetek (0: izklopljeno).",
           "speakers": "Seznam speaker (media_player.… ali assist_satellite.…) z neobvezno entiteto presence (senzor sobe): napove, ko je soba zasedena, brez presence pa, ko je kdo doma.",
           "escalation_steps": "Seznam korakov namesto stopnjevanja iz koraka Pravila: after (minute od prejšnjega koraka), people, channels (storitve notify), on_call (oseba iz koledarja dežurstev).",
-          "on_call_calendar": "Naslov trenutnega dogodka navede dežurno osebo."
+          "on_call_calendar": "Naslov trenutnega dogodka navede dežurno osebo.",
+          "tts_volume": "Glasnost predvajalnikov za obvestilo (prazno: njihova).",
+          "tts_restore": "Po obvestilu se vsak predvajalnik vrne na svojo glasnost."
         }
       }
     },

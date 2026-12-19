@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 - 2026-12-19
+
+### Features
+- **Conditions on a source's rule**: Home Assistant conditions (state, time, zone, template, and/or/not…), written as in an automation, decide when its routing applies — forced priority, people, duplicate delay, quiet hours ignored, muted. While they are false, only its look (name, icon, color, link, channel) applies and the notification follows the hub's own rules. Templates get the notification (`notification.title`, `.message`, `.priority`, `.source`, `.topic`). Checked when saved; edited as YAML in the panel's **Sources** tab or in **Configure → Sources**.
+- **A link and an Android channel per source**: `url` opens a dashboard, a page or an app when one of its notifications is tapped (a `url` given to send wins); `channel` puts its notifications in their own Android notification channel, whose sound and importance are set on the phone (critical ones keep the alarm channel).
+- **Announcement volume**: `tts_volume` sets the media players to a volume for an announcement and `tts_restore` (on by default) puts each one back to its own volume once the sentence is over. A player that can announce gets the sentence as an announcement, so it pauses what it plays and resumes it. In the panel's **Routing** tab and **Configure → Extras**.
+- **Migration assistant** (Settings tab): finds the automations and scripts that send to a phone directly (`notify.mobile_app_…`, `notify.notify`, at any depth) and rewrites the steps ticked to `notify.notify_hub`, for the person the phone belongs to, with `priority: high` turned into an alert and a critical sound into the critical priority. A copy of each file is kept, then the automations or the scripts are reloaded; the steps the hub would change (another channel, a phone nobody owns, buttons that fire an event, templates) are listed and left alone.
+- **View as** in *My notifications*: an administrator opens another person's choices and inbox, and changes them for that person.
+
 ## 1.2.1 - 2026-12-18
 
 ### Fixes

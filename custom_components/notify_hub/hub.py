@@ -13,8 +13,9 @@ By priority:
 - digest: kept for the next digest, sent at the digest times as one message.
 A notification whose topic (else title and message) was handled less than `dedup_minutes` ago is not sent again.
 Each notification is filed under its source (an integration, found by itself, see sources.py), whose rules — forced
-priority, people, duplicate delay, quiet hours ignored, muted (its critical ones still sent) — apply before the above;
-its icon and color go to the phones (Android) and to the panel and the card.
+priority, people, duplicate delay, quiet hours ignored, muted (its critical ones still sent) — apply before the above,
+while the rule's `conditions` are met (conditions.py); its icon, color, link and Android channel go to the phones and
+its icon and color to the panel and the card.
 Last, each person's own choices (`subscriptions`, set by them in the panel's "My notifications" tab): the sources and
 priorities they turned off are not sent to them — never a critical one. When everyone at home turned it off, it goes
 on as when nobody is home (the people away who want it, or the digest); a notification everyone it was meant for
@@ -45,8 +46,10 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
+from homeassistant.util.yaml import dump
 
 from .capture import SENDING, Capture
+from .conditions import RuleConditions, look_of
 from .const import (
     ACK_ACTION,
     ATTR_ACTIONS,
@@ -160,6 +163,7 @@ class NotifyHub(HubFeatures):
         # {user id: (language of their profile, when it was read)}: read again after LANGUAGE_CACHE.
         self._user_langs: dict[str, tuple[str | None, datetime]] = {}
         self.capture = Capture(self)
+        self.rule_conditions = RuleConditions(hass)
         HubFeatures.__init__(self)
 
     # ── Options ─────────────────────────────────────────────────────────────
@@ -208,6 +212,12 @@ class NotifyHub(HubFeatures):
         rules = self.options.get(CONF_SOURCES) or {}
         rule = rules.get(key) if key else None
         return dict(rule) if isinstance(rule, dict) else {}
+
+    def entry_rule(self, entry: dict[str, Any]) -> dict[str, Any]:
+        """The rule that applies to a notification already handled: its source's, or only its look when the rule's
+        conditions were not met when it was sent."""
+        rule = self.source_rule(entry.get("source_key") or "")
+        return look_of(rule) if entry.get("rule_off") else rule
 
     @property
     def sms_service(self) -> str | None:
@@ -395,6 +405,7 @@ class NotifyHub(HubFeatures):
         """The options changed: the captures follow them, the entities and the panel show them."""
         self.capture.async_sync()
         self._user_langs.clear()
+        self.rule_conditions.clear()
         self._changed()
 
     async def async_unload(self) -> None:
@@ -454,6 +465,20 @@ class NotifyHub(HubFeatures):
         now = dt_util.utcnow()
         src = found or resolve(self.hass, source, context)
         rule = self.source_rule(src["key"])
+        # The rule's conditions (conditions.py): not met, only its look applies.
+        rule_off = not await self.rule_conditions.async_met(
+            src["key"],
+            rule,
+            {
+                "title": title,
+                "message": message,
+                "priority": priority,
+                "source": rule.get("name") or src["name"],
+                "topic": topic,
+            },
+        )
+        if rule_off:
+            rule = look_of(rule)
         if rule.get("priority") in PRIORITIES:
             priority = rule["priority"]
         if not people and rule.get("people"):
@@ -476,6 +501,10 @@ class NotifyHub(HubFeatures):
             "people_ids": [],
             "status": STATUS_DELIVERED,
         }
+        if rule_off:
+            entry["rule_off"] = True
+        if not url and rule.get("url"):
+            entry["url"] = rule["url"]
         self.add_extras(
             entry,
             actions=actions,
@@ -565,7 +594,7 @@ class NotifyHub(HubFeatures):
         later: list[str] = []
         if not critical and not chosen and entry.get("priority") in (PRIORITY_ALERT, PRIORITY_INFO):
             # The people in their own quiet hours (or "do not disturb") get it when they end.
-            rule = self.source_rule(entry.get("source_key") or "")
+            rule = self.entry_rule(entry)
             if not rule.get("ignore_quiet"):
                 later = [p["entity_id"] for p in targets if self.person_is_quiet(p)]
                 targets = [p for p in targets if p["entity_id"] not in later]
@@ -630,7 +659,7 @@ class NotifyHub(HubFeatures):
         if entry["source"]:
             data.setdefault("group", entry["source"])
         # The source's look (Android: the small icon and the accent of the notification).
-        rule = self.source_rule(entry.get("source_key") or "")
+        rule = self.entry_rule(entry)
         if str(rule.get("icon") or "").startswith("mdi:"):
             data.setdefault("notification_icon", rule["icon"])
         if rule.get("color"):
@@ -638,6 +667,10 @@ class NotifyHub(HubFeatures):
         if entry.get("url"):
             data.setdefault("url", entry["url"])
             data.setdefault("clickAction", entry["url"])
+        # The source's Android channel (its sound and importance are set on the phone); a critical one keeps
+        # `alarm_stream` below.
+        if rule.get("channel") and not critical:
+            data.setdefault("channel", rule["channel"])
         if entry.get("image"):
             data.setdefault("image", entry["image"])
         if critical:
@@ -973,6 +1006,9 @@ class NotifyHub(HubFeatures):
             if isinstance(rule, dict):
                 item["rule"] = rule
                 item["name"] = rule.get("name") or item["name"]
+                if rule.get("conditions"):
+                    # The panel's editor shows them as YAML.
+                    item["conditions_yaml"] = dump(rule["conditions"]).strip()
         for item in seen.values():
             item.setdefault("rule", {})
         return sorted(seen.values(), key=lambda i: (-i["count"], str(i["name"]).lower()))

@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Források",
-        "description": "Forrásonként egy szabály, integráció (pl. hue), automatizálás (automation.…) vagy szöveg szerint, bármelyikkel: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. A panel Források lapján is.",
+        "description": "Forrásonként egy szabály, integráció (pl. hue), automatizálás (automation.…) vagy szöveg szerint, bármelyikkel: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. A panel Források lapján is. Továbbá url (hivatkozás koppintásra), channel (Android-csatorna) és conditions (Home Assistant feltételek: amíg hamisak, csak a név, ikon, szín, hivatkozás és csatorna érvényes).",
         "data": {
           "sources": "Források szabályai",
           "capture_persistent": "Állandó értesítések",
@@ -75,6 +75,8 @@
           "burst_minutes": "Hullámablak",
           "tts_engine": "Szövegfelolvasás",
           "tts_priorities": "Bemondott prioritások",
+          "tts_volume": "Bejelentések hangereje",
+          "tts_restore": "Hangerő visszaállítása",
           "speakers": "Hangszórók",
           "escalation_steps": "Eszkalációs lépések",
           "on_call_calendar": "Ügyeleti naptár"
@@ -83,7 +85,9 @@
           "burst_count": "Egy forrás ennyi értesítése felett az ablakon belül a következők egyetlen összefoglalóként mennek ki (0: ki).",
           "speakers": "speaker (media_player.… vagy assist_satellite.…) elemek listája opcionális presence entitással (a szoba érzékelője): bemond, ha a szoba foglalt, presence nélkül pedig, ha valaki otthon van.",
           "escalation_steps": "Lépések listája a Szabályok lépés eszkalációja helyett: after (percek az előző lépés óta), people, channels (notify szolgáltatások), on_call (az ügyeleti naptárban megnevezett személy).",
-          "on_call_calendar": "Az aktuális esemény címe megnevezi az ügyeletest."
+          "on_call_calendar": "Az aktuális esemény címe megnevezi az ügyeletest.",
+          "tts_volume": "A médialejátszók hangereje egy bejelentéshez (üres: a sajátjuk).",
+          "tts_restore": "A bejelentés után minden lejátszó visszatér a saját hangerejére."
         }
       }
     },

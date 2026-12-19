@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Origini",
-        "description": "Una regola per origine, indicata dalla sua integrazione (es. hue), automazione (automation.…) o testo, con uno qualsiasi di: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Anche nella scheda Origini del pannello.",
+        "description": "Una regola per origine, indicata dalla sua integrazione (es. hue), automazione (automation.…) o testo, con uno qualsiasi di: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Anche nella scheda Origini del pannello. Anche url (link al tocco), channel (canale Android) e conditions (condizioni di Home Assistant: finché false, valgono solo nome, icona, colore, link e canale).",
         "data": {
           "sources": "Regole per origine",
           "capture_persistent": "Notifiche persistenti",
@@ -75,6 +75,8 @@
           "burst_minutes": "Finestra di raffica",
           "tts_engine": "Sintesi vocale",
           "tts_priorities": "Priorità annunciate",
+          "tts_volume": "Volume degli annunci",
+          "tts_restore": "Ripristina il volume",
           "speakers": "Altoparlanti",
           "escalation_steps": "Passi di escalation",
           "on_call_calendar": "Calendario di reperibilità"
@@ -83,7 +85,9 @@
           "burst_count": "Oltre questo numero di notifiche di una fonte nella finestra, le successive partono in un unico riepilogo (0: disattivato).",
           "speakers": "Un elenco di speaker (media_player.… o assist_satellite.…) con un'entità presence facoltativa (il sensore della stanza): annuncia quando la stanza è occupata o, senza presence, quando c'è qualcuno in casa.",
           "escalation_steps": "Un elenco di passi che sostituisce l'escalation del passo Regole: after (minuti dal passo precedente), people, channels (servizi notify), on_call (la persona nominata dal calendario di reperibilità).",
-          "on_call_calendar": "Il titolo del suo evento in corso nomina la persona reperibile."
+          "on_call_calendar": "Il titolo del suo evento in corso nomina la persona reperibile.",
+          "tts_volume": "Il volume dei lettori per un annuncio (vuoto: il loro).",
+          "tts_restore": "Dopo l'annuncio, ogni lettore torna al suo volume."
         }
       }
     },

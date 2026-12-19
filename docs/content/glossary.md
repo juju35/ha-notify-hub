@@ -30,4 +30,7 @@ subtitle: The words of this guide and of the panel, in plain language.
 | **Burst** | Many notifications of one source in a few minutes, sent as one summary | *12 more notifications from Frigate* |
 | **Do not disturb** | A person's own quiet: their alerts and infos wait | A phone's focus mode |
 | **On call** | The person named by the on-call calendar, for an escalation step | Alex this week |
+| **Conditions** | Home Assistant conditions on a source: its settings apply only while they are true | Only while guests are here |
+| **Android channel** | A category of notifications on an Android phone, with its own sound and importance | `Doors` with a chime |
+| **Migration** | Rewriting automations that send to phones directly so they go through the hub | `notify.mobile_app_…` → `notify.notify_hub` |
 | **Captured** | Home Assistant's own notifications and repairs sent through the hub | "Restart required" after an update |

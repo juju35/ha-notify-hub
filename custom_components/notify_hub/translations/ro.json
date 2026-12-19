@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Surse",
-        "description": "O regulă pe sursă, după integrare (ex. hue), automatizare (automation.…) sau text, cu oricare dintre: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Și în fila Surse a panoului.",
+        "description": "O regulă pe sursă, după integrare (ex. hue), automatizare (automation.…) sau text, cu oricare dintre: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Și în fila Surse a panoului. De asemenea url (link la atingere), channel (canal Android) și conditions (condiții Home Assistant: cât timp sunt false, se aplică doar numele, pictograma, culoarea, linkul și canalul).",
         "data": {
           "sources": "Reguli pe sursă",
           "capture_persistent": "Notificări persistente",
@@ -75,6 +75,8 @@
           "burst_minutes": "Fereastră de rafală",
           "tts_engine": "Text în vorbire",
           "tts_priorities": "Priorități anunțate",
+          "tts_volume": "Volumul anunțurilor",
+          "tts_restore": "Readu volumul",
           "speakers": "Difuzoare",
           "escalation_steps": "Pași de escaladare",
           "on_call_calendar": "Calendar de gardă"
@@ -83,7 +85,9 @@
           "burst_count": "Peste acest număr de notificări ale unei surse în fereastră, următoarele pleacă într-un singur rezumat (0: dezactivat).",
           "speakers": "O listă de speaker (media_player.… sau assist_satellite.…) cu o entitate presence opțională (senzorul camerei): anunță când camera e ocupată sau, fără presence, când e cineva acasă.",
           "escalation_steps": "O listă de pași care înlocuiește escaladarea din pasul Reguli: after (minute de la pasul anterior), people, channels (servicii notify), on_call (persoana numită în calendarul de gardă).",
-          "on_call_calendar": "Titlul evenimentului curent numește persoana de gardă."
+          "on_call_calendar": "Titlul evenimentului curent numește persoana de gardă.",
+          "tts_volume": "Volumul playerelor pentru un anunț (gol: al lor).",
+          "tts_restore": "După anunț, fiecare player revine la volumul său."
         }
       }
     },
