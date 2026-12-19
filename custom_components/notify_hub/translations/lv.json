@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Avoti",
-        "description": "Viens noteikums avotam, pēc integrācijas (piem. hue), automatizācijas (automation.…) vai teksta, ar jebkuru no: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Arī paneļa cilnē Avoti.",
+        "description": "Viens noteikums avotam, pēc integrācijas (piem. hue), automatizācijas (automation.…) vai teksta, ar jebkuru no: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Arī paneļa cilnē Avoti. Arī url (saite pieskaroties), channel (Android kanāls) un conditions (Home Assistant nosacījumi: kamēr nepatiesi, darbojas tikai nosaukums, ikona, krāsa, saite un kanāls).",
         "data": {
           "sources": "Avotu noteikumi",
           "capture_persistent": "Pastāvīgie paziņojumi",
@@ -75,6 +75,8 @@
           "burst_minutes": "Uzliesmojuma logs",
           "tts_engine": "Teksts runā",
           "tts_priorities": "Paziņotās prioritātes",
+          "tts_volume": "Paziņojumu skaļums",
+          "tts_restore": "Atjaunot skaļumu",
           "speakers": "Skaļruņi",
           "escalation_steps": "Eskalācijas soļi",
           "on_call_calendar": "Dežūru kalendārs"
@@ -83,7 +85,9 @@
           "burst_count": "Virs šī viena avota paziņojumu skaita logā nākamie tiek sūtīti kā viens kopsavilkums (0: izslēgts).",
           "speakers": "speaker (media_player.… vai assist_satellite.…) saraksts ar neobligātu presence entītiju (telpas sensors): paziņo, kad telpa ir aizņemta, bez presence — kad kāds ir mājās.",
           "escalation_steps": "Soļu saraksts, kas aizstāj soļa Noteikumi eskalāciju: after (minūtes kopš iepriekšējā soļa), people, channels (notify pakalpojumi), on_call (dežūru kalendārā minētā persona).",
-          "on_call_calendar": "Pašreizējā notikuma nosaukums nosauc dežurantu."
+          "on_call_calendar": "Pašreizējā notikuma nosaukums nosauc dežurantu.",
+          "tts_volume": "Atskaņotāju skaļums paziņojumam (tukšs: viņu pašu).",
+          "tts_restore": "Pēc paziņojuma katrs atskaņotājs atgriežas pie sava skaļuma."
         }
       }
     },

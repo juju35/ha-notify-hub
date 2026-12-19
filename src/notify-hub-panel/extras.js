@@ -181,7 +181,9 @@ export var nhxVoice = (panel, d, t, opts) => {
   var engines = (d.tts || []).map((e) => `<option value="${nhpEsc(e)}"${e === opts.tts_engine ? ' selected' : ''}>${nhpEsc(panel._entityName(e))}</option>`).join('');
   return `<div class="card form"><div class="chips">${list}</div><small>${nhpEsc(t.voice_help)}</small>
     <label class="field"><span>${nhpEsc(t.voice_engine)}</span><select data-key="tts_engine"><option value="">${nhpEsc(t.voice_auto)}</option>${engines}</select></label>
-    <div class="field"><span>${nhpEsc(t.voice_priorities)}</span><div class="picker bare">${boxes}</div></div></div>`;
+    <div class="field"><span>${nhpEsc(t.voice_priorities)}</span><div class="picker bare">${boxes}</div></div>
+    <label class="field"><span>${nhpEsc(t.voice_volume)} (%)</span><input type="number" min="0" max="100" step="5" data-key="tts_volume" value="${nhpEsc(opts.tts_volume ?? '')}" placeholder="${nhpEsc(t.voice_volume_own)}"><small>${nhpEsc(t.voice_volume_help)}</small></label>
+    ${panel._switch('tts_restore', t.voice_restore, opts.tts_restore !== false, t.voice_restore_help)}</div>`;
 };
 
 // The Rules tab's reminders and bursts.

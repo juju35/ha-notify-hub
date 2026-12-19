@@ -76,6 +76,8 @@ When one source sends more than **10 notifications within 5 minutes**, the next 
 
 Critical notifications can also be **said aloud** on the speakers of the rooms where someone is (not the ones sent to some people only, unless `speak: true`): a speaker announces when its room's presence sensor is on, or, without one, when someone is home. Never during the quiet hours, unless critical. The speakers are set in **Settings → Devices & services → Notify Hub → Configure → Extras**; the voice engine and the priorities announced in the panel's **Routing** tab. `speak: true` or `false` in `notify_hub.send` decides for one notification.
 
+In the same **Routing** section, **Announcement volume** sets the speakers to a volume for the sentence (empty: they keep theirs), and **Put the volume back** returns each one to its own volume afterwards. A speaker that can announce pauses its music and resumes it after the sentence.
+
 > [!EXAMPLE]
 > Smoke in the kitchen at night: besides the phones, the kitchen speaker and the hall voice assistant say *Smoke detected in the kitchen*.
 

@@ -150,7 +150,12 @@ class Capture:
 
     def _wait(self, rule: dict[str, Any], domain: str) -> float:
         """Seconds a captured notification waits: its delay, at least to the end of the grace period."""
-        if self.hub.source_rule(domain).get("priority") == PRIORITY_CRITICAL:
+        source = self.hub.source_rule(domain)
+        # Forced to critical — unless the rule's conditions are false now (not built yet: taken as true, the safe side).
+        if (
+            source.get("priority") == PRIORITY_CRITICAL
+            and self.hub.rule_conditions.met_now(domain, source) is not False
+        ):
             return 0.0
         options = self.hub.options
         delay = rule.get("delay_minutes", options.get(CONF_CAPTURE_DELAY) or 0)

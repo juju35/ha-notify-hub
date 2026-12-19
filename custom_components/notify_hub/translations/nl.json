@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Bronnen",
-        "description": "Eén regel per bron, op integratie (bijv. hue), automatisering (automation.…) of tekst, met een van: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Ook in het tabblad Bronnen van het paneel.",
+        "description": "Eén regel per bron, op integratie (bijv. hue), automatisering (automation.…) of tekst, met een van: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Ook in het tabblad Bronnen van het paneel. Ook url (link bij tikken), channel (Android-kanaal) en conditions (Home Assistant-voorwaarden: zolang onwaar gelden alleen naam, pictogram, kleur, link en kanaal).",
         "data": {
           "sources": "Regels per bron",
           "capture_persistent": "Blijvende meldingen",
@@ -75,6 +75,8 @@
           "burst_minutes": "Piekvenster",
           "tts_engine": "Tekst-naar-spraak",
           "tts_priorities": "Aangekondigde prioriteiten",
+          "tts_volume": "Volume van aankondigingen",
+          "tts_restore": "Volume terugzetten",
           "speakers": "Luidsprekers",
           "escalation_steps": "Escalatiestappen",
           "on_call_calendar": "Dienstkalender"
@@ -83,7 +85,9 @@
           "burst_count": "Boven dit aantal meldingen van één bron binnen het venster gaan de volgende als één samenvatting (0: uit).",
           "speakers": "Een lijst van speaker (media_player.… of assist_satellite.…) met optionele presence-entiteit (de sensor van de kamer): kondigt aan als de kamer bezet is, of zonder presence als er iemand thuis is.",
           "escalation_steps": "Een lijst stappen die de escalatie van de stap Regels vervangt: after (minuten sinds de vorige stap), people, channels (notify-diensten), on_call (de persoon genoemd in de dienstkalender).",
-          "on_call_calendar": "De titel van de huidige afspraak noemt wie dienst heeft."
+          "on_call_calendar": "De titel van de huidige afspraak noemt wie dienst heeft.",
+          "tts_volume": "Het volume van de mediaspelers voor een aankondiging (leeg: hun eigen).",
+          "tts_restore": "Na de aankondiging gaat elke speler terug naar zijn volume."
         }
       }
     },

@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Origens",
-        "description": "Uma regra por origem, pela sua integração (ex. hue), automatização (automation.…) ou texto, com qualquer de: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Também no separador Origens do painel.",
+        "description": "Uma regra por origem, pela sua integração (ex. hue), automatização (automation.…) ou texto, com qualquer de: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Também no separador Origens do painel. Também url (ligação ao tocar), channel (canal Android) e conditions (condições do Home Assistant: enquanto falsas, só se aplicam nome, ícone, cor, ligação e canal).",
         "data": {
           "sources": "Regras por origem",
           "capture_persistent": "Notificações persistentes",
@@ -75,6 +75,8 @@
           "burst_minutes": "Janela de rajada",
           "tts_engine": "Texto para voz",
           "tts_priorities": "Prioridades anunciadas",
+          "tts_volume": "Volume dos anúncios",
+          "tts_restore": "Repor o volume",
           "speakers": "Altifalantes",
           "escalation_steps": "Passos de escalonamento",
           "on_call_calendar": "Calendário de piquete"
@@ -83,7 +85,9 @@
           "burst_count": "Acima deste número de notificações de uma fonte na janela, as seguintes seguem num único resumo (0: desligado).",
           "speakers": "Uma lista de speaker (media_player.… ou assist_satellite.…) com uma entidade presence opcional (o sensor da divisão): anuncia quando a divisão está ocupada ou, sem presence, quando há alguém em casa.",
           "escalation_steps": "Uma lista de passos que substitui o escalonamento do passo Regras: after (minutos desde o passo anterior), people, channels (serviços notify), on_call (a pessoa indicada no calendário de piquete).",
-          "on_call_calendar": "O título do evento atual indica a pessoa de piquete."
+          "on_call_calendar": "O título do evento atual indica a pessoa de piquete.",
+          "tts_volume": "O volume dos leitores para um anúncio (vazio: o deles).",
+          "tts_restore": "Após o anúncio, cada leitor volta ao seu volume."
         }
       }
     },

@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Извори",
-        "description": "Једно правило по извору, по интеграцији (нпр. hue), аутоматизацији (automation.…) или тексту, са било којим од: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. И на картици Извори панела.",
+        "description": "Једно правило по извору, по интеграцији (нпр. hue), аутоматизацији (automation.…) или тексту, са било којим од: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. И на картици Извори панела. Такође url (веза на додир), channel (Android канал) и conditions (Home Assistant услови: док су нетачни, важе само име, икона, боја, веза и канал).",
         "data": {
           "sources": "Правила по извору",
           "capture_persistent": "Трајна обавештења",
@@ -75,6 +75,8 @@
           "burst_minutes": "Прозор налета",
           "tts_engine": "Претварање текста у говор",
           "tts_priorities": "Најављени приоритети",
+          "tts_volume": "Јачина најава",
+          "tts_restore": "Врати јачину",
           "speakers": "Звучници",
           "escalation_steps": "Кораци ескалације",
           "on_call_calendar": "Календар дежурства"
@@ -83,7 +85,9 @@
           "burst_count": "Изнад овог броја обавештења једног извора у прозору, следећа иду као један преглед (0: искључено).",
           "speakers": "Листа speaker (media_player.… или assist_satellite.…) са опционим presence ентитетом (сензор собе): најављује када је соба заузета, или без presence када је неко код куће.",
           "escalation_steps": "Листа корака уместо ескалације из корака Правила: after (минути од претходног корака), people, channels (notify услуге), on_call (особа наведена у календару дежурства).",
-          "on_call_calendar": "Наслов текућег догађаја именује дежурну особу."
+          "on_call_calendar": "Наслов текућег догађаја именује дежурну особу.",
+          "tts_volume": "Јачина плејера за најаву (празно: њихова).",
+          "tts_restore": "После најаве сваки плејер се враћа на своју јачину."
         }
       }
     },

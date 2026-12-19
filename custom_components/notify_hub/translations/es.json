@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Orígenes",
-        "description": "Una regla por origen, según su integración (p. ej. hue), automatización (automation.…) o texto, con cualquiera de: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. También en la pestaña Orígenes del panel.",
+        "description": "Una regla por origen, según su integración (p. ej. hue), automatización (automation.…) o texto, con cualquiera de: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. También en la pestaña Orígenes del panel. También url (enlace al tocar), channel (canal de Android) y conditions (condiciones de Home Assistant: mientras sean falsas, solo se aplican nombre, icono, color, enlace y canal).",
         "data": {
           "sources": "Reglas por origen",
           "capture_persistent": "Notificaciones persistentes",
@@ -75,6 +75,8 @@
           "burst_minutes": "Ventana de ráfaga",
           "tts_engine": "Texto a voz",
           "tts_priorities": "Prioridades anunciadas",
+          "tts_volume": "Volumen de los anuncios",
+          "tts_restore": "Restaurar el volumen",
           "speakers": "Altavoces",
           "escalation_steps": "Pasos de escalado",
           "on_call_calendar": "Calendario de guardia"
@@ -83,7 +85,9 @@
           "burst_count": "Pasado este número de notificaciones de una fuente en la ventana, las siguientes se envían en un solo resumen (0: desactivado).",
           "speakers": "Una lista de speaker (media_player.… o assist_satellite.…) con una entidad presence opcional (el sensor de la sala): anuncia cuando su sala está ocupada o, sin presence, cuando hay alguien en casa.",
           "escalation_steps": "Una lista de pasos que sustituye el escalado del paso Reglas: after (minutos desde el paso anterior), people, channels (servicios notify), on_call (la persona nombrada en el calendario de guardia).",
-          "on_call_calendar": "El título de su evento actual nombra a la persona de guardia."
+          "on_call_calendar": "El título de su evento actual nombra a la persona de guardia.",
+          "tts_volume": "El volumen de los reproductores para un anuncio (vacío: el suyo).",
+          "tts_restore": "Tras el anuncio, cada reproductor vuelve a su volumen."
         }
       }
     },

@@ -5,4 +5,5 @@ import "./base.js";
 import "./folded-top-bar.js";
 import "./fold.js";
 import "./extras.js";
+import "./migrate.js";
 import "./panel.js";

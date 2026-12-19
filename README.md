@@ -43,7 +43,7 @@ Home Assistant integration that puts **one hub in front of all your notification
 - **Duplicates dropped** — the same topic (or the same title and message) within N minutes is sent once
 - **Digests** — one grouped notification at the times you choose (08:00 and 19:00 by default)
 - **Escalation** of critical notifications — not acknowledged after 5 min: sent again to everyone; after 10 more: to an SMS service of your choice
-- **Sources** — each notification is filed under its integration, found by itself from the automation that sends it (or given as an integration, an entity or a text); per source: name, icon, color, forced priority, people, duplicate delay, quiet hours ignored, or muted (its critical notifications still go through)
+- **Sources** — each notification is filed under its integration, found by itself from the automation that sends it (or given as an integration, an entity or a text); per source: name, icon, color, a link opened when its notifications are tapped, an Android notification channel, forced priority, people, duplicate delay, quiet hours ignored, or muted (its critical notifications still go through) — and **conditions** (any Home Assistant conditions: state, time, zone, template, and/or/not) deciding when that routing applies
 - **Captured notifications** (optional) — Home Assistant's persistent notifications and new repairs go through the hub too, filed under their integration
 - **Acknowledge** from the phone notification, the card or the panel: the notification is cleared on every phone
 - **Remind me later** — a *Later* button on the phones for the critical notifications and the alerts (and on the card and the panel's journal for a critical one waiting): cleared now, sent again after 30 minutes to the same people — held if that falls in the quiet hours
@@ -52,11 +52,12 @@ Home Assistant integration that puts **one hub in front of all your notification
 - **Updated, not stacked** — a `tag`: a new notification with the same tag replaces the previous one (washing machine progress, a countdown)
 - **Resolved by itself** — `resolve_when` (an entity and a state, *the garage door closed*): once true, the notification leaves the phones, stops escalating and leaves the digest; not sent at all when it already is
 - **Bursts summed up** — past 10 notifications of one source within 5 minutes, the next ones of that window are sent as one summary (never a critical one)
-- **Voice announcements** — critical notifications (or the priorities you choose) said on the speakers of the rooms where someone is (media players through a TTS engine, Assist satellites)
+- **Voice announcements** — critical notifications (or the priorities you choose) said on the speakers of the rooms where someone is (media players through a TTS engine, Assist satellites), at an announcement volume of your choice and back to each player's own volume afterwards; a player that can announce resumes what it played
 - **Per person** — their own quiet hours or a *do not disturb* entity (a phone's focus sensor) hold their alerts and infos; their language for the buttons, the digest and the `translations` given to send (else their profile's)
 - **Escalation in steps** — any number of steps (who, which channel, after how long), with an **on-call calendar** naming who to wake
 - **Statistics** — a panel tab with the notifications per day, per priority and per source, the acknowledgement rate and time, and the noisy sources to send to the digest in one click
-- **Inbox** — each person's received notifications, unread ones marked, in *My notifications* and on the card (`mine: true`)
+- **Inbox** — each person's received notifications, unread ones marked, in *My notifications* and on the card (`mine: true`); an administrator opens anyone's *My notifications* (**View as**) to set it up for them
+- **Migration assistant** — finds the automations and scripts that still send to a phone directly (`notify.mobile_app_…`) and rewrites the steps you tick to go through the hub, after a copy of the file
 - **Automations** — events and device triggers when a notification is acknowledged, snoozed, resolved, escalated or one of its buttons pressed; the away mode as a switch
 - **Panel** (administrators) — journal with filters (by status or source), people and channels, rules, sources, statistics, settings and test buttons; a red badge on the sidebar entry while something waits for an acknowledgement; the top bar can be hidden (Settings tab), the tabs staying with the menu and the buttons
 - **Card** — today's figures and the latest notifications, with the Acknowledge and Later buttons, or the user's own inbox
@@ -192,6 +193,8 @@ burst_count: 10             # past this many notifications of one source within 
 burst_minutes: 5            # …the next ones of the window are sent as one summary when it ends
 tts_engine: tts.home_assistant_cloud   # default: the first TTS entity
 tts_priorities: [critical]
+tts_volume: 60              # the media players' volume for an announcement, in % (default: unset, their own)
+tts_restore: true           # put each player back to its own volume afterwards
 speakers:                   # a speaker announces when its presence entity is on, or, without one, when someone is home
   - speaker: media_player.kitchen_speaker
     presence: binary_sensor.kitchen_presence
@@ -207,7 +210,7 @@ escalation_steps:           # replaces the escalation of the Rules step when set
 on_call_calendar: calendar.on_call
 ```
 
-Announcements are never made during the quiet hours, unless critical. A source is suggested for the digest in the **Statistics** tab when it sends 3 alerts and infos a day or more on average.
+Announcements are never made during the quiet hours, unless critical. A media player that can announce (it pauses what it plays and resumes it afterwards) gets the sentence as an announcement; any other gets `tts.speak`. With `tts_volume` set, each player is set to it first and, unless `tts_restore` is off, put back to its own volume once the sentence is over — a player that cannot announce does not resume what it played. The volume is also in the **Routing** tab. A source is suggested for the digest in the **Statistics** tab when it sends 3 alerts and infos a day or more on average.
 
 ### Per person
 
@@ -242,7 +245,21 @@ safety:
   dedup_minutes: 0         # its own duplicate delay
 garden:
   muted: true              # kept in the journal, sent to nobody (critical ones still sent)
+doors:
+  url: /lovelace/doors     # opened when tapped: a dashboard, https://…, app://… or entityId:… (a `url` given to send wins)
+  channel: Doors           # Android notification channel: its sound and importance are set on the phone
+washer:
+  priority: digest
+  conditions:              # Home Assistant conditions, as in an automation: every one must be true
+    - condition: state
+      entity_id: input_boolean.guests
+      state: "off"
+    - condition: time
+      after: "08:00"
+      before: "21:00"
 ```
+
+**Conditions** decide when a source's routing applies: while they are true, the whole rule applies; while they are not, only its look does (name, icon, color, link, channel) and the notification is routed by the hub's own rules. They take every Home Assistant condition (`state`, `numeric_state`, `time`, `zone` — *Alex is at work* —, `template`, `and`, `or`, `not`…); a template gets the notification as `notification.title`, `notification.message`, `notification.priority`, `notification.source` and `notification.topic`. They are checked when saved (the panel's **Conditions** field takes them as YAML); a list that cannot be checked any more (an entity gone) counts as not met. A critical notification keeps the alarm channel whatever the source's `channel`.
 
 The same tab (or step) turns on the **captured notifications**: persistent notifications (the sidebar bell, as infos, filed under the integration their id starts with) and new repairs (an alert for an error, an info for a warning, opening Settings → Repairs). Both are off by default. A persistent notification raised by one of the hub's own channels (`notify.persistent_notification` set as a person's channel, say) is not captured again, so it cannot loop.
 
@@ -275,7 +292,31 @@ A shared `topic` correlates notifications of different sources: the next ones on
 
 Every user — not only the administrators — opens the **Notify Hub** panel to choose what the person linked to their account (*Settings → People*) receives: untick a priority (alert, info, digest) or a source to stop getting it. The tab also lists **what they received**, the unread ones marked (and counted on the tab), with *Mark all read*. Critical notifications always come through. A user who is not an administrator only sees this tab; the other tabs and their commands stay reserved to the administrators, and each user can only change their own choices.
 
+An administrator picks a person in **View as** at the top of the tab to see and change that person's choices and inbox, for someone who does not open the panel themselves.
+
 The choices apply after the routing above: when everyone at home turned a notification off, it goes on as when nobody is home (the people away who want it, or the digest); a notification nobody wants is kept in the journal as *unsubscribed*, and each person's digest only lists what they still want. The **Routing** tab shows what each person turned off.
+
+### Migration assistant
+
+The **Settings** tab's **Migration assistant** reads the automations and scripts made in the editor (`automations.yaml`, `scripts.yaml`) and lists every step that sends to a phone directly — `notify.mobile_app_…`, inside `choose`, `if`, `parallel` or `repeat` too — with the step the hub would use instead:
+
+```yaml
+# Now
+- action: notify.mobile_app_alex_phone
+  data:
+    message: Front door open
+    data:
+      priority: high
+# Through the hub
+- action: notify.notify_hub
+  data:
+    message: Front door open
+    target: [person.alex]   # the person that phone belongs to
+    data:
+      priority: alert       # priority: high → alert, a critical sound → critical
+```
+
+The title, the other keys of `data` and the step's own keys (`alias`, `enabled`…) are kept; the phone's link buttons (`URI`) become the hub's link buttons, and the other `push` keys of a critical one (a badge, a category) stay. **Rewrite** changes the steps ticked, after a copy of each file (`automations.yaml.notify_hub-<time>.bak` next to it), then reloads the automations or the scripts. A step is listed but left as it is when the hub would change what it does: `notify.notify` (it goes to the first phone found, where the hub would pick the people by its rules), another channel than a phone (a Telegram chat, an SMS service), a phone no person owns, buttons that fire an event, an action written as a template. A file that cannot be read (a `!secret` in it, a YAML error) is named instead of being taken as empty; an `!include` in it is written out in full by the rewrite, as the automation editor does. Automations kept elsewhere (packages, other included files) are not read.
 
 ### Entities
 

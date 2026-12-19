@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Zdroje",
-        "description": "Jedno pravidlo na zdroj, podle integrace (např. hue), automatizace (automation.…) nebo textu, s libovolnými z: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Také na kartě Zdroje panelu.",
+        "description": "Jedno pravidlo na zdroj, podle integrace (např. hue), automatizace (automation.…) nebo textu, s libovolnými z: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Také na kartě Zdroje panelu. Také url (odkaz po klepnutí), channel (kanál Android) a conditions (podmínky Home Assistant: dokud jsou nepravdivé, platí jen název, ikona, barva, odkaz a kanál).",
         "data": {
           "sources": "Pravidla zdrojů",
           "capture_persistent": "Trvalá oznámení",
@@ -75,6 +75,8 @@
           "burst_minutes": "Okno nárazu",
           "tts_engine": "Převod textu na řeč",
           "tts_priorities": "Oznamované priority",
+          "tts_volume": "Hlasitost oznámení",
+          "tts_restore": "Vrátit hlasitost",
           "speakers": "Reproduktory",
           "escalation_steps": "Kroky eskalace",
           "on_call_calendar": "Kalendář pohotovosti"
@@ -83,7 +85,9 @@
           "burst_count": "Nad tento počet oznámení jednoho zdroje v okně jdou další jako jedno shrnutí (0: vypnuto).",
           "speakers": "Seznam speaker (media_player.… nebo assist_satellite.…) s volitelnou entitou presence (senzor místnosti): oznamuje, když je místnost obsazená, bez presence, když je někdo doma.",
           "escalation_steps": "Seznam kroků místo eskalace z kroku Pravidla: after (minuty od předchozího kroku), people, channels (služby notify), on_call (osoba z kalendáře pohotovosti).",
-          "on_call_calendar": "Název aktuální události uvádí osobu v pohotovosti."
+          "on_call_calendar": "Název aktuální události uvádí osobu v pohotovosti.",
+          "tts_volume": "Hlasitost přehrávačů pro oznámení (prázdné: jejich vlastní).",
+          "tts_restore": "Po oznámení se každý přehrávač vrátí na svou hlasitost."
         }
       }
     },

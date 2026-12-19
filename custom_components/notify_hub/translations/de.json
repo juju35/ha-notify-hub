@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Quellen",
-        "description": "Eine Regel pro Quelle, nach Integration (z. B. hue), Automatisierung (automation.…) oder Text, mit beliebigen Feldern: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Auch im Reiter Quellen des Panels.",
+        "description": "Eine Regel pro Quelle, nach Integration (z. B. hue), Automatisierung (automation.…) oder Text, mit beliebigen Feldern: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Auch im Reiter Quellen des Panels. Außerdem url (Link beim Antippen), channel (Android-Kanal) und conditions (Home-Assistant-Bedingungen: solange falsch, gelten nur Name, Symbol, Farbe, Link und Kanal).",
         "data": {
           "sources": "Regeln pro Quelle",
           "capture_persistent": "Dauerhafte Benachrichtigungen",
@@ -75,6 +75,8 @@
           "burst_minutes": "Häufungsfenster",
           "tts_engine": "Sprachausgabe",
           "tts_priorities": "Angesagte Prioritäten",
+          "tts_volume": "Lautstärke der Ansagen",
+          "tts_restore": "Lautstärke zurücksetzen",
           "speakers": "Lautsprecher",
           "escalation_steps": "Eskalationsstufen",
           "on_call_calendar": "Bereitschaftskalender"
@@ -83,7 +85,9 @@
           "burst_count": "Ab dieser Anzahl Benachrichtigungen einer Quelle im Fenster werden die nächsten als eine Zusammenfassung gesendet (0: aus).",
           "speakers": "Eine Liste aus speaker (media_player.… oder assist_satellite.…) mit optionaler presence-Entität (Sensor des Raums): sagt an, wenn der Raum belegt ist, oder ohne presence, wenn jemand zu Hause ist.",
           "escalation_steps": "Eine Liste von Stufen statt der Eskalation im Schritt Regeln: after (Minuten seit der vorigen Stufe), people, channels (Notify-Dienste), on_call (die im Bereitschaftskalender genannte Person).",
-          "on_call_calendar": "Der Titel des laufenden Termins nennt die Person in Bereitschaft."
+          "on_call_calendar": "Der Titel des laufenden Termins nennt die Person in Bereitschaft.",
+          "tts_volume": "Die Lautstärke der Mediaplayer für eine Ansage (leer: ihre eigene).",
+          "tts_restore": "Nach der Ansage kehrt jeder Player zu seiner Lautstärke zurück."
         }
       }
     },

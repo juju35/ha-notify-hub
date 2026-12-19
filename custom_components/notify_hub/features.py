@@ -12,7 +12,8 @@
   from the phones, no more escalation, out of the digest — and not sent at all when it already is;
 - bursts: past `burst_count` notifications of one source within `burst_minutes`, the next ones of that window are
   counted and sent as one summary when it ends (never a critical one);
-- voice announcements (`tts_engine`, `tts_priorities`, `speakers`): on the speakers of the rooms where someone is;
+- voice announcements (`tts_engine`, `tts_priorities`, `speakers`): on the speakers of the rooms where someone is, at
+  the announcement volume (`tts_volume`) and back to each player's own volume after (`tts_restore`);
 - escalation in steps (`escalation_steps`), with an on-call calendar;
 - per person, the alerts and infos held for their own quiet hours (`later`);
 - events for the automations and the hub device's triggers: acknowledged, snoozed, resolved, escalated, action;
@@ -44,6 +45,8 @@ from .const import (
     CONF_SPEAKERS,
     CONF_TTS_ENGINE,
     CONF_TTS_PRIORITIES,
+    CONF_TTS_RESTORE,
+    CONF_TTS_VOLUME,
     DEFAULT_BURST_COUNT,
     DEFAULT_BURST_MINUTES,
     DEFAULT_SNOOZE_MINUTES,
@@ -86,6 +89,13 @@ SWEEP_GRACE = timedelta(hours=1)
 # The inbox lists this many notifications.
 INBOX_SIZE = 50
 _ON = {STATE_ON, STATE_HOME, "true", "open", "occupied", "detected"}
+# Media players that can announce (MediaPlayerEntityFeature.MEDIA_ANNOUNCE): they pause and resume by themselves.
+MEDIA_ANNOUNCE = 1048576
+# An announcement's length, to put a player's volume back after it: a start, then about 2.5 words a second; a player
+# still playing then is looked at every SPEAK_POLL seconds.
+SPEAK_START = 2.0
+WORDS_PER_SECOND = 2.5
+SPEAK_POLL = 0.5
 
 
 STEP_SCHEMA = vol.Schema(
@@ -104,6 +114,13 @@ SPEAKERS_SCHEMA = vol.All(
 )
 
 
+def tts_media(hass: Any, sentence: str, engine: str) -> str:
+    """The media source of the sentence said by the engine (played by a media player as an announcement)."""
+    from homeassistant.components.tts import generate_media_source_id  # noqa: PLC0415 — loaded with tts only
+
+    return generate_media_source_id(hass, sentence, engine)
+
+
 def _states(value: Any) -> list[str]:
     if value is None:
         return ["off"]
@@ -118,6 +135,8 @@ class HubFeatures:
         self._resolve_unsub: CALLBACK_TYPE | None = None
         self._resolve_watched: frozenset[str] = frozenset()
         self._swept: datetime | None = None  # the last sweep of the snapshots folder
+        # One lock per media player: its announcements follow one another (volume read, set, put back).
+        self._speaker_locks: dict[str, asyncio.Lock] = {}
 
     # ── Lifecycle ───────────────────────────────────────────────────────────
 
@@ -387,7 +406,7 @@ class HubFeatures:
             entry.pop("next", None)
             ids = set(entry.get("people_ids") or [])
             critical = entry.get("priority") == PRIORITY_CRITICAL
-            rule = self.source_rule(entry.get("source_key") or "")
+            rule = self.entry_rule(entry)
             if not critical and self.is_quiet(now) and not rule.get("ignore_quiet"):
                 # Back during the quiet hours: held for the same people until they end.
                 entry["status"] = STATUS_HELD
@@ -441,7 +460,7 @@ class HubFeatures:
         for entry in self.journal:
             if not entry.get("later") or entry["status"] not in (STATUS_HELD, STATUS_DELIVERED):
                 continue
-            if quiet and not self.source_rule(entry.get("source_key") or "").get("ignore_quiet"):
+            if quiet and not self.entry_rule(entry).get("ignore_quiet"):
                 # Their own quiet hours are over, but the house's are not.
                 continue
             everyone = {p["entity_id"]: p for p in self._targets(entry.get("requested"), present_only=False)}
@@ -554,14 +573,94 @@ class HubFeatures:
                         "assist_satellite", "announce", {"entity_id": speaker, "message": sentence}, blocking=False
                     )
                 elif engine:
-                    await self.hass.services.async_call(
-                        "tts",
-                        "speak",
-                        {"entity_id": engine, "media_player_entity_id": speaker, "message": sentence},
-                        blocking=False,
-                    )
+                    await self._speak(speaker, engine, sentence)
             except Exception:  # noqa: BLE001 — one speaker failing must not stop the others
                 _LOGGER.exception("Notify Hub could not announce on %s", speaker)
+
+    async def _speak(self: NotifyHub, speaker: str, engine: str, sentence: str) -> None:
+        """Say it on a media player. A player that can announce (it pauses what it plays, then resumes it) gets an
+        announcement; any other gets `tts.speak`. With an announcement volume set (`tts_volume`), the player is set
+        to it first and, unless `tts_restore` is off, put back to its own volume once the announcement is over — that
+        part runs in the background, the notification does not wait for it, and the announcements of one player
+        follow one another (a second one does not take the first one's volume for the player's own)."""
+        state = self.hass.states.get(speaker)
+        attrs = state.attributes if state else {}
+        announce = bool(int(attrs.get("supported_features") or 0) & MEDIA_ANNOUNCE)
+        lock = self._speaker_locks.get(speaker)
+        if self._announce_volume() is None and not announce and not (lock and lock.locked()):
+            await self._tts_speak(speaker, engine, sentence, blocking=False)
+            return
+        self.hass.async_create_background_task(
+            self._speak_and_restore(speaker, engine, sentence), f"notify_hub announce on {speaker}"
+        )
+
+    def _announce_volume(self: NotifyHub) -> float | None:
+        wanted = self.options.get(CONF_TTS_VOLUME)
+        return None if wanted in (None, "") else round(float(wanted) / 100, 2)
+
+    async def _tts_speak(self: NotifyHub, speaker: str, engine: str, sentence: str, *, blocking: bool) -> None:
+        await self.hass.services.async_call(
+            "tts",
+            "speak",
+            {"entity_id": engine, "media_player_entity_id": speaker, "message": sentence},
+            blocking=blocking,
+        )
+
+    async def _speak_and_restore(self: NotifyHub, speaker: str, engine: str, sentence: str) -> None:
+        lock = self._speaker_locks.setdefault(speaker, asyncio.Lock())
+        async with lock:
+            call = self.hass.services.async_call
+            try:
+                # Read once the previous announcement on this player is over: its own volume is back.
+                state = self.hass.states.get(speaker)
+                attrs = state.attributes if state else {}
+                announce = bool(int(attrs.get("supported_features") or 0) & MEDIA_ANNOUNCE)
+                before = attrs.get("volume_level")
+                target = self._announce_volume()
+                change = target is not None and isinstance(before, int | float) and abs(float(before) - target) > 0.005
+                if change:
+                    await call(
+                        "media_player", "volume_set", {"entity_id": speaker, "volume_level": target}, blocking=True
+                    )
+                if announce:
+                    try:
+                        await call(
+                            "media_player",
+                            "play_media",
+                            {
+                                "entity_id": speaker,
+                                "media_content_id": tts_media(self.hass, sentence, engine),
+                                "media_content_type": "music",
+                                "announce": True,
+                            },
+                            blocking=True,
+                        )
+                    except Exception:  # noqa: BLE001 — the player said it could announce: tts.speak instead
+                        _LOGGER.warning("Notify Hub: %s could not announce, sent with tts.speak", speaker)
+                        announce = False
+                if not announce:
+                    await self._tts_speak(speaker, engine, sentence, blocking=True)
+                if not change or not self.options.get(CONF_TTS_RESTORE, True):
+                    return
+                await self._wait_spoken(speaker, sentence, announce)
+                await call("media_player", "volume_set", {"entity_id": speaker, "volume_level": before}, blocking=True)
+            except Exception:  # noqa: BLE001 — a speaker failing must not stop the hub
+                _LOGGER.exception("Notify Hub could not announce on %s", speaker)
+
+    async def _wait_spoken(self: NotifyHub, speaker: str, sentence: str, announce: bool) -> None:
+        """Until the announcement is over: its spoken length (about 2.5 words a second), then — a player that only
+        plays it — for as long as it still plays, within a limit."""
+        length = SPEAK_START + len(sentence.split()) / WORDS_PER_SECOND
+        await asyncio.sleep(length)
+        if announce:
+            return
+        waited = 0.0
+        while waited < length * 2:
+            state = self.hass.states.get(speaker)
+            if state is None or state.state != "playing":
+                return
+            await asyncio.sleep(SPEAK_POLL)
+            waited += SPEAK_POLL
 
     def speakers_now(self: NotifyHub) -> list[str]:
         """The speakers whose room is occupied (their presence entity on), or, without one, when someone is home."""

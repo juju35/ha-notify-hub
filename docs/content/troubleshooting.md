@@ -42,6 +42,14 @@ Clearing and the **Acknowledge** button need the Companion app. Another notify s
 
 Check, in **Routing → Voice announcements**, that a speaker is listed and green (its room occupied), that a voice engine is picked and that the priority is ticked. Nothing is said during the quiet hours, unless critical.
 
+## A source's settings don't apply
+
+Its **Conditions** are false right now (or can no longer be checked: an entity renamed or removed). Open the source in the **Sources** tab, check the conditions, and save again: a mistake is refused with its reason.
+
+## The volume stays changed after an announcement
+
+**Put the volume back** is off, or the speaker took longer than the sentence. Turn the switch on in **Routing → Voice announcements**; leave **Announcement volume** empty to never touch the volume.
+
 ## An integration notifies twice
 
 It both posts a persistent notification and calls `notify.notify_hub`, with the captured notifications on. Use one or the other, not both.

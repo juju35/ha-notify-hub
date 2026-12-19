@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Källor",
-        "description": "En regel per källa, efter integration (t.ex. hue), automatisering (automation.…) eller text, med valfria fält: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Även på fliken Källor i panelen.",
+        "description": "En regel per källa, efter integration (t.ex. hue), automatisering (automation.…) eller text, med valfria fält: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Även på fliken Källor i panelen. Även url (länk vid tryck), channel (Android-kanal) och conditions (Home Assistant-villkor: så länge de är falska gäller bara namn, ikon, färg, länk och kanal).",
         "data": {
           "sources": "Regler per källa",
           "capture_persistent": "Beständiga aviseringar",
@@ -75,6 +75,8 @@
           "burst_minutes": "Skurfönster",
           "tts_engine": "Text till tal",
           "tts_priorities": "Utropade prioriteter",
+          "tts_volume": "Volym för meddelanden",
+          "tts_restore": "Återställ volymen",
           "speakers": "Högtalare",
           "escalation_steps": "Eskaleringssteg",
           "on_call_calendar": "Jourkalender"
@@ -83,7 +85,9 @@
           "burst_count": "Över detta antal aviseringar från en källa inom fönstret skickas de följande som en sammanfattning (0: av).",
           "speakers": "En lista med speaker (media_player.… eller assist_satellite.…) med valfri presence-entitet (rummets sensor): ropar ut när rummet är upptaget, eller utan presence när någon är hemma.",
           "escalation_steps": "En lista med steg som ersätter eskaleringen i steget Regler: after (minuter sedan förra steget), people, channels (notify-tjänster), on_call (personen som nämns i jourkalendern).",
-          "on_call_calendar": "Titeln på den pågående händelsen namnger den som har jour."
+          "on_call_calendar": "Titeln på den pågående händelsen namnger den som har jour.",
+          "tts_volume": "Mediaspelarnas volym för ett meddelande (tom: deras egen).",
+          "tts_restore": "Efter meddelandet återgår varje spelare till sin volym."
         }
       }
     },

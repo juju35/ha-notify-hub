@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Sources",
-        "description": "Une règle par source, repérée par son intégration (ex. hue), son automatisation (automation.…) ou son texte, avec au choix : name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Aussi dans l’onglet Sources du panneau.",
+        "description": "Une règle par source, repérée par son intégration (ex. hue), son automatisation (automation.…) ou son texte, avec au choix : name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Aussi dans l’onglet Sources du panneau. Aussi url (lien au toucher), channel (canal Android) et conditions (conditions Home Assistant : tant qu’elles sont fausses, seuls le nom, l’icône, la couleur, le lien et le canal s’appliquent).",
         "data": {
           "sources": "Règles par source",
           "capture_persistent": "Notifications persistantes",
@@ -75,6 +75,8 @@
           "burst_minutes": "Fenêtre de rafale",
           "tts_engine": "Synthèse vocale",
           "tts_priorities": "Priorités annoncées",
+          "tts_volume": "Volume des annonces",
+          "tts_restore": "Remettre le volume",
           "speakers": "Haut-parleurs",
           "escalation_steps": "Étapes d'escalade",
           "on_call_calendar": "Calendrier d'astreinte"
@@ -83,7 +85,9 @@
           "burst_count": "Au-delà de ce nombre de notifications d'une même source dans la fenêtre, les suivantes partent en un seul résumé (0 : désactivé).",
           "speakers": "Une liste de speaker (media_player.… ou assist_satellite.…) avec une entité presence facultative (le capteur de la pièce) : il annonce quand sa pièce est occupée, ou, sans presence, quand quelqu'un est à la maison.",
           "escalation_steps": "Une liste d'étapes qui remplace l'escalade de l'étape Règles : after (minutes depuis l'étape précédente), people, channels (services notify), on_call (la personne nommée par le calendrier d'astreinte).",
-          "on_call_calendar": "Le titre de son événement en cours nomme la personne d'astreinte."
+          "on_call_calendar": "Le titre de son événement en cours nomme la personne d'astreinte.",
+          "tts_volume": "Le volume réglé sur les lecteurs pour une annonce (vide : le leur).",
+          "tts_restore": "Après l’annonce, chaque lecteur revient à son volume."
         }
       }
     },

@@ -7,7 +7,7 @@ from typing import Final
 
 DOMAIN: Final = "notify_hub"
 TITLE: Final = "Notify Hub"
-VERSION: Final = "1.2.1"
+VERSION: Final = "1.3.0"
 
 # Priorities, from the most to the least urgent.
 PRIORITY_CRITICAL: Final = "critical"
@@ -81,6 +81,10 @@ CONF_BURST_MINUTES: Final = "burst_minutes"
 CONF_TTS_ENGINE: Final = "tts_engine"
 CONF_TTS_PRIORITIES: Final = "tts_priorities"
 CONF_SPEAKERS: Final = "speakers"
+# The volume (0-100) media players are set to for an announcement (unset: theirs), put back after it unless
+# `tts_restore` is off.
+CONF_TTS_VOLUME: Final = "tts_volume"
+CONF_TTS_RESTORE: Final = "tts_restore"
 # Per person: {person: {"start": "HH:MM", "end": "HH:MM"}} quiet hours of their own, and {person: entity} a "do not
 # disturb" entity (a phone's focus sensor, an input boolean): on is quiet. Alerts and infos wait for them.
 CONF_PERSON_QUIET: Final = "person_quiet"

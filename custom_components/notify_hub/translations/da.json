@@ -48,7 +48,7 @@
       },
       "sources": {
         "title": "Kilder",
-        "description": "Én regel pr. kilde, efter integration (f.eks. hue), automatisering (automation.…) eller tekst, med et hvilket som helst af: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Også under fanen Kilder i panelet.",
+        "description": "Én regel pr. kilde, efter integration (f.eks. hue), automatisering (automation.…) eller tekst, med et hvilket som helst af: name, icon (mdi:…), color (#rrggbb), priority, people, ignore_quiet, dedup_minutes, muted. Også under fanen Kilder i panelet. Også url (link ved tryk), channel (Android-kanal) og conditions (Home Assistant-betingelser: så længe de er falske, gælder kun navn, ikon, farve, link og kanal).",
         "data": {
           "sources": "Regler pr. kilde",
           "capture_persistent": "Vedvarende notifikationer",
@@ -75,6 +75,8 @@
           "burst_minutes": "Bygevindue",
           "tts_engine": "Tekst til tale",
           "tts_priorities": "Annoncerede prioriteter",
+          "tts_volume": "Lydstyrke for meddelelser",
+          "tts_restore": "Sæt lydstyrken tilbage",
           "speakers": "Højttalere",
           "escalation_steps": "Eskaleringstrin",
           "on_call_calendar": "Vagtkalender"
@@ -83,7 +85,9 @@
           "burst_count": "Over dette antal notifikationer fra én kilde i vinduet sendes de næste som én opsummering (0: fra).",
           "speakers": "En liste med speaker (media_player.… eller assist_satellite.…) med valgfri presence-enhed (rummets sensor): annoncerer når rummet er optaget, eller uden presence når nogen er hjemme.",
           "escalation_steps": "En liste med trin, der erstatter eskaleringen fra trinnet Regler: after (minutter siden forrige trin), people, channels (notify-tjenester), on_call (personen nævnt i vagtkalenderen).",
-          "on_call_calendar": "Titlen på den aktuelle begivenhed nævner, hvem der har vagt."
+          "on_call_calendar": "Titlen på den aktuelle begivenhed nævner, hvem der har vagt.",
+          "tts_volume": "Medieafspillernes lydstyrke for en meddelelse (tom: deres egen).",
+          "tts_restore": "Efter meddelelsen vender hver afspiller tilbage til sin lydstyrke."
         }
       }
     },

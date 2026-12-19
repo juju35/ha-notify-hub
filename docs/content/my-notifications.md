@@ -20,6 +20,13 @@ It needs a person linked to your account (*Settings → People*); otherwise an a
 > [!EXAMPLE]
 > Sam doesn't care about the garden. Sam unticks the *Garden* source: the watering messages still reach the rest of the family, but no longer Sam's phone. The freezer's critical alert still reaches everyone.
 
+## Setting it up for someone else
+
+An administrator chooses a person in **View as**, at the top of the tab, to see and change that person's choices and what they received — handy for a child or a grandparent who never opens the panel. **Me** comes back to your own.
+
+> [!EXAMPLE]
+> Grandma only wants the critical ones. You pick her in **View as** and untick alert, info and digest: done, without her opening Home Assistant.
+
 ## What happens then
 
 - When everyone at home turned a notification off, it goes on as when nobody is home: to the people away who want it, or into the digest.
