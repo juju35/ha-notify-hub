@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "ID der Benachrichtigung (Standard: alle offenen mit Tag oder Bedingung)."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Löst alle offenen Benachrichtigungen mit diesem Tag auf (statt einer ID)."
         }
       }
     }

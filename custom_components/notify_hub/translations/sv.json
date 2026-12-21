@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Aviseringens id (standard: alla öppna med tagg eller villkor)."
+        },
+        "tag": {
+          "name": "Tagg",
+          "description": "Löser alla öppna aviseringar med denna tagg (i stället för ett id)."
         }
       }
     }

@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Id obaveštenja (podrazumevano: sva otvorena sa oznakom ili uslovom)."
+        },
+        "tag": {
+          "name": "Oznaka",
+          "description": "Rešava sva otvorena obaveštenja sa ovom oznakom (umesto id-a)."
         }
       }
     }

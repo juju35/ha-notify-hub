@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Id van de melding (standaard: alle open met een tag of voorwaarde)."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Lost alle open meldingen met deze tag op (in plaats van een id)."
         }
       }
     }

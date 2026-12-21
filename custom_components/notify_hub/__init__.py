@@ -97,7 +97,7 @@ SNOOZE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_MINUTES): vol.All(vol.Coerce(float), vol.Range(min=1, max=1440)),
     }
 )
-RESOLVE_SCHEMA = vol.Schema({vol.Optional(ATTR_ID): cv.string})
+RESOLVE_SCHEMA = vol.Schema({vol.Optional(ATTR_ID): cv.string, vol.Optional(ATTR_TAG): cv.string})
 
 
 async def check_actions(hass: HomeAssistant, context: Context, actions: list[dict[str, Any]] | None) -> None:
@@ -160,7 +160,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return {"snoozed": done}
 
     async def resolve(call: ServiceCall) -> ServiceResponse:
-        return {"resolved": await hub_of(hass).async_resolve(call.data.get(ATTR_ID), await _user(call))}
+        done = await hub_of(hass).async_resolve(call.data.get(ATTR_ID), await _user(call), call.data.get(ATTR_TAG))
+        return {"resolved": done}
 
     hass.services.async_register(DOMAIN, SERVICE_SEND, send, SEND_SCHEMA, supports_response=SupportsResponse.OPTIONAL)
     hass.services.async_register(

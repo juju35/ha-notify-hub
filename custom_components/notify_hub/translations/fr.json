@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Identifiant de la notification (par défaut : toutes celles ouvertes avec un tag ou une condition)."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Résout toutes les notifications ouvertes portant ce tag (au lieu d'un identifiant)."
         }
       }
     }

@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Notifikationens id (standard: alle åbne med tag eller betingelse)."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Løser alle åbne notifikationer med dette tag (i stedet for et id)."
         }
       }
     }

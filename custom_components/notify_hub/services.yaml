@@ -91,3 +91,6 @@ resolve:
     id:
       selector:
         text:
+    tag:
+      selector:
+        text:

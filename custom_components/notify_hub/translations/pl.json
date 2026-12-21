@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Id powiadomienia (domyślnie: wszystkie otwarte ze znacznikiem lub warunkiem)."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Rozwiązuje wszystkie otwarte powiadomienia z tym tagiem (zamiast id)."
         }
       }
     }

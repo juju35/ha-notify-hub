@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Paziņojuma id (noklusējums: visi atvērtie ar tagu vai nosacījumu)."
+        },
+        "tag": {
+          "name": "Birka",
+          "description": "Atrisina visus atvērtos paziņojumus ar šo birku (id vietā)."
         }
       }
     }
