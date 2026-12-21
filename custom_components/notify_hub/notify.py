@@ -3,7 +3,8 @@
 - `notify.notify_hub`, a notify action (the legacy kind most integrations pick from a list of `notify.*` services):
   `message`, `title`, `target` (people) and `data`, whose `priority`, `topic`, `source`, `url`, `people` keys and the
   extras of `notify_hub.send` (`actions`, `image`, `camera`, `tag`, `resolve_when`, `speak`, `translations`) are the
-  hub's, the rest going to the phones as is;
+  hub's, the rest going to the phones as is; `message: clear_notification` with a `data.tag` (the Companion app's way
+  of taking a notification back) resolves the open notifications with that tag instead of sending one;
 - the `notify.notify_hub` entity, for `notify.send_message` (message and title only).
 
 Both go through `notify_hub.send`'s rules; the source is found from the integration that called (see sources.py).
@@ -27,6 +28,7 @@ from .const import (
     ATTR_PEOPLE,
     ATTR_PRIORITY,
     ATTR_SOURCE,
+    ATTR_TAG,
     ATTR_TITLE,
     ATTR_TOPIC,
     ATTR_URL,
@@ -41,6 +43,7 @@ _LOGGER = logging.getLogger(__name__)
 
 NOTIFY_SERVICE = DOMAIN  # notify.notify_hub
 ATTR_TARGET = "target"
+CLEAR_NOTIFICATION = "clear_notification"  # the Companion app's message that takes a notification back
 
 LEGACY_SCHEMA = vol.Schema(
     {
@@ -64,6 +67,10 @@ def async_register_notify_service(hass: HomeAssistant, hub: NotifyHub) -> None:
 
     async def handle(call: ServiceCall) -> None:
         data = dict(call.data.get(ATTR_DATA) or {})
+        if call.data[ATTR_MESSAGE] == CLEAR_NOTIFICATION and data.get(ATTR_TAG):
+            # The sender takes its notification back (its alert is over): resolved, its reminders stopped.
+            await hub.async_resolve(None, tag=str(data[ATTR_TAG]))
+            return
         priority = str(data.pop(ATTR_PRIORITY, PRIORITY_INFO)).lower()
         people = call.data.get(ATTR_TARGET) or cv.ensure_list(data.pop(ATTR_PEOPLE, None) or [])
         data.pop(ATTR_PEOPLE, None)

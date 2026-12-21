@@ -124,3 +124,32 @@ async def test_notify_entity_channel(hass: HomeAssistant, sent) -> None:
     await hass.services.async_call(DOMAIN, "send", {"message": "Door open", "title": "Home"}, blocking=True)
     assert received == [{"entity_id": "notify.telegram_bot_1_2", "message": "Door open", "title": "Home"}]
     assert hub.journal[0]["status"] == "delivered"
+
+
+async def test_clear_notification_resolves_by_tag(hass: HomeAssistant, sent) -> None:
+    """A sender taking its notification back (`clear_notification` + tag): resolved, no reminder left, nothing sent."""
+    people(hass)
+    await setup_hub(hass)
+    data = {"priority": "critical", "tag": "house_rules_lock"}
+    await hass.services.async_call("notify", DOMAIN, {"message": "Lock open", "data": data}, blocking=True)
+    await hass.services.async_call("notify", DOMAIN, {"message": "Other", "data": {"tag": "other"}}, blocking=True)
+    before = len(sent)
+    await hass.services.async_call(
+        "notify", DOMAIN, {"message": "clear_notification", "data": {"tag": "house_rules_lock"}}, blocking=True
+    )
+    journal = hub_of(hass).journal
+    lock = next(e for e in journal if e["tag"] == "house_rules_lock")
+    other = next(e for e in journal if e["tag"] == "other")
+    assert lock["status"] == "resolved" and "next" not in lock and other["status"] != "resolved"
+    assert len(journal) == 2  # not filed as a notification of its own
+    assert sent[before:] and all(d["message"] == "clear_notification" for _, d in sent[before:])
+
+
+async def test_resolve_action_by_tag(hass: HomeAssistant, sent) -> None:
+    people(hass)
+    await setup_hub(hass)
+    await hass.services.async_call("notify", DOMAIN, {"message": "A", "data": {"tag": "a"}}, blocking=True)
+    await hass.services.async_call("notify", DOMAIN, {"message": "B", "data": {"tag": "b"}}, blocking=True)
+    result = await hass.services.async_call(DOMAIN, "resolve", {"tag": "a"}, blocking=True, return_response=True)
+    assert result == {"resolved": 1}
+    assert {e["tag"]: e["status"] == "resolved" for e in hub_of(hass).journal} == {"a": True, "b": False}

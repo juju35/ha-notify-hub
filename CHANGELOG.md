@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 - 2026-12-21
+
+### Features
+- **Take a notification back by its tag**: `notify.notify_hub` called with `message: clear_notification` and a `data.tag` (the Companion app's way) resolves the open notifications with that tag instead of sending one — off the phones, no more escalation. `notify_hub.resolve` also takes a `tag`. An integration whose alert is over (a lock locked again) now stops the hub's reminders.
+
 ## 1.3.0 - 2026-12-19
 
 ### Features

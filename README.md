@@ -168,6 +168,8 @@ data:
     url: /lovelace/home
 ```
 
+To take a notification back once its alert is over, call it with `message: clear_notification` and the notification's `tag` in `data` (as for the Companion app): nothing is sent, and the open notifications with that tag are resolved — off the phones, no more escalation.
+
 There is also a `notify.notify_hub` **entity**, for the integrations and automations that use `notify.send_message` (message and title only, sent as an info). A source's rules (forced priority, people, muted…) are the simplest way to tune an integration that cannot pass a priority.
 
 > An integration that both posts a persistent notification and calls a notify service would reach the hub twice with the captured notifications on: give it `notify.notify_hub` or rely on the capture, not both.
@@ -178,7 +180,7 @@ There is also a `notify.notify_hub` **entity**, for the integrations and automat
 | `notify_hub.acknowledge` | Acknowledges one critical notification (`id`), or every pending one when left out; returns the number acknowledged |
 | `notify_hub.send_digest` | Sends the digest now; returns the number of notifications it grouped |
 | `notify_hub.snooze` | Remind me later: clears a notification (`id`) and sends it again after `minutes` (default 30) |
-| `notify_hub.resolve` | Resolves a notification (`id`): cleared from the phones, no more escalation, out of the digest; without `id`, every open one with a tag or a `resolve_when` |
+| `notify_hub.resolve` | Resolves a notification (`id`), or every open one with that `tag`: cleared from the phones, no more escalation, out of the digest; with neither, every open one with a tag or a `resolve_when` |
 
 Each notification also fires a `notify_hub_notification` event with its journal entry, and `notify_hub_acknowledged`, `notify_hub_snoozed`, `notify_hub_resolved`, `notify_hub_escalated` and `notify_hub_action` follow what happens to it (id, title, message, priority, source, and who did it). The same five are **device triggers** of the Notify Hub device, optionally for one source or priority.
 

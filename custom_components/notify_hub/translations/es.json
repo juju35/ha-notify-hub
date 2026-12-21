@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Id de la notificación (por defecto: todas las abiertas con etiqueta o condición)."
+        },
+        "tag": {
+          "name": "Etiqueta",
+          "description": "Resuelve todas las notificaciones abiertas con esta etiqueta (en lugar de un id)."
         }
       }
     }

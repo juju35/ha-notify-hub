@@ -363,15 +363,20 @@ class HubFeatures:
             await self._clear(entry)
         self.fire("resolved", entry, by=by)
 
-    async def async_resolve(self: NotifyHub, entry_id: str | None, by: str | None = None) -> int:
-        """Resolve one open notification (or every open one with a tag / condition when no id): the number done."""
+    async def async_resolve(
+        self: NotifyHub, entry_id: str | None, by: str | None = None, tag: str | None = None
+    ) -> int:
+        """Resolve one open notification, every open one with that `tag`, or (neither given) every open one with a tag
+        / condition: the number done."""
         done = 0
         for entry in self.journal:
             if entry["status"] not in OPEN_STATUSES:
                 continue
             if entry_id and entry["id"] != entry_id:
                 continue
-            if not entry_id and not (entry.get("resolve") or entry.get("tag")):
+            if tag and entry.get("tag") != tag:
+                continue
+            if not entry_id and not tag and not (entry.get("resolve") or entry.get("tag")):
                 continue
             await self._resolve(entry, by)
             done += 1

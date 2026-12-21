@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Id obvestila (privzeto: vsa odprta z oznako ali pogojem)."
+        },
+        "tag": {
+          "name": "Oznaka",
+          "description": "Razreši vsa odprta obvestila s to oznako (namesto id-ja)."
         }
       }
     }

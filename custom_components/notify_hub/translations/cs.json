@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Id oznámení (výchozí: všechna otevřená se štítkem nebo podmínkou)."
+        },
+        "tag": {
+          "name": "Značka",
+          "description": "Vyřeší všechna otevřená oznámení s touto značkou (místo id)."
         }
       }
     }

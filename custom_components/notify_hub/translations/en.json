@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Notification id (default: every open one with a tag or a condition)."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Resolve every open notification with this tag (instead of an id)."
         }
       }
     }

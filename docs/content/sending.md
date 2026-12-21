@@ -74,6 +74,18 @@ data:
 
 The extras above (`actions`, `camera`, `tag`, `resolve_when`…) can go in this `data` too.
 
+When the alert is over, the sender can take its notification back the way it would on a phone: `message: clear_notification` with the notification's `tag`. Nothing is sent; the open notifications with that tag are resolved (off the phones, no more reminders).
+
+> [!EXAMPLE]
+> The front door is locked again, so the "lock open" alert stops reminding you:
+> ```yaml
+> action: notify.notify_hub
+> data:
+>   message: clear_notification
+>   data:
+>     tag: front_door_lock
+> ```
+
 There is also a `notify.notify_hub` **entity**, for what uses `notify.send_message` (sent as an info).
 
 > [!TIP]
@@ -86,6 +98,6 @@ There is also a `notify.notify_hub` **entity**, for what uses `notify.send_messa
 | `notify_hub.acknowledge` | Acknowledges one critical notification (`id`), or all of them |
 | `notify_hub.send_digest` | Sends the digest now |
 | `notify_hub.snooze` | Remind me later: clears a notification (`id`) and sends it again after `minutes` |
-| `notify_hub.resolve` | Marks a notification (`id`) resolved: cleared from the phones, no more escalation |
+| `notify_hub.resolve` | Marks a notification (`id`), or every open one with a `tag`, resolved: cleared from the phones, no more escalation |
 
 Each notification also fires a `notify_hub_notification` event, for your own automations; what happens to it next (acknowledged, snoozed, resolved, escalated, a button pressed) fires its own event, also offered as a device trigger — see [Reminders, buttons and more](smarter.md#for-your-automations).

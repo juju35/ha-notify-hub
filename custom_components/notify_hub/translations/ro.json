@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Id-ul notificării (implicit: toate cele deschise cu etichetă sau condiție)."
+        },
+        "tag": {
+          "name": "Etichetă",
+          "description": "Rezolvă toate notificările deschise cu această etichetă (în loc de un id)."
         }
       }
     }

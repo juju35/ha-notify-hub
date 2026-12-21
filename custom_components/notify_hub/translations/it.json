@@ -224,6 +224,10 @@
         "id": {
           "name": "ID",
           "description": "Id della notifica (predefinito: tutte quelle aperte con un tag o una condizione)."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Risolve tutte le notifiche aperte con questo tag (invece di un id)."
         }
       }
     }
