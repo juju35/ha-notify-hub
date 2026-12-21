@@ -168,7 +168,7 @@ data:
     url: /lovelace/home
 ```
 
-To take a notification back once its alert is over, call it with `message: clear_notification` and the notification's `tag` in `data` (as for the Companion app): nothing is sent, and the open notifications with that tag are resolved — off the phones, no more escalation.
+To take a notification back once its alert is over, call it with `message: clear_notification` and the notification's `tag` in `data` (as for the Companion app): nothing is sent, and the open notifications with that tag are resolved — off the phones, no more escalation. Any sender can resolve any tag, so give yours a prefix of its own (House Rules uses `house_rules_<rule>`).
 
 There is also a `notify.notify_hub` **entity**, for the integrations and automations that use `notify.send_message` (message and title only, sent as an info). A source's rules (forced priority, people, muted…) are the simplest way to tune an integration that cannot pass a priority.
 
