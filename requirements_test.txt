@@ -1,3 +1,1 @@
 pytest-homeassistant-custom-component
-# habluetooth 10 dropped util.recover_adapter, which the test fixtures patch
-habluetooth<10
