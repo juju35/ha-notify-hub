@@ -46,5 +46,6 @@ export const NOTIFY_HUB_PHONE_CSS = `
   @container nh-head (max-width: 170px) { .ico { display: none; } }
   :host([ph-tall]) .top { height: calc(118px + var(--ph-t,0px)); }
   :host([ph-tall]) .bar { bottom: 48px; }
-  :host([ph-tall]) .scene { right: calc(12px + var(--ph-r,0px)); width: 138px; height: 58px; max-width: none; opacity: 1; }
+  :host([ph-tall]) .scene-box { --fade: linear-gradient(rgba(0,0,0,.2) calc(100% - 78px), #000 calc(100% - 58px)); }
+  :host([ph-tall]) .scene { left: calc(50% - var(--fx) * 1px); transform: scale(.75); transform-origin: calc(var(--fx) * 1px) 100%; }
 `;

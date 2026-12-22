@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0 - 2026-12-22
+
+### Features
+- **A header per tab** in the panel, by day and by night: the street and its mailbox (Journal), a sorting office (Routing), a checkpoint with the light of the priorities and the clock of the quiet hours (Rules), the house cut open (Sources), a pile of letters per day and the ring of the priorities, from your own last seven days (Statistics), a reading corner (My notifications) and a workshop (Settings).
+- Each scene shows the hub's state: a beacon lights on a critical notification to acknowledge, "z z z" in the quiet hours. In Rules, the light turns red and the barrier opens.
+- On a phone, the main item of the scene stays in sight between the title and the buttons, instead of a faded mailbox.
+- The card's header takes the Journal scene: the mailbox in its street, its flag up and a beacon beside it on an alert.
+
 ## 1.6.1 - 2026-12-22
 
 ### Fixes

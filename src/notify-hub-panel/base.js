@@ -4,11 +4,11 @@
  * look, the notifications captured from Home Assistant), "My notifications" (the sources and priorities the user turns
  * off for themselves — the only tab of a user who is not an administrator) and the settings (escalation, SMS, journal,
  * tests). Talks to the integration over its WebSocket commands (notify_hub/state, /save, /acknowledge,
- * /test, /digest, /snooze, /resolve, /press, /stats, /mine, /mine/save, /mine/read). Its layout follows the other ha-* panels: an illustrated header across the whole width, the tabs
+ * /test, /digest, /snooze, /resolve, /press, /stats, /mine, /mine/save, /mine/read). Its layout follows the other ha-* panels: an illustrated header across the whole width (a scene per tab, see scenes.js), the tabs
  * under it, the current tab in the address.
  * https://github.com/juju35/ha-notify-hub
  */
-export var NOTIFY_HUB_PANEL_VERSION = '1.6.1';
+export var NOTIFY_HUB_PANEL_VERSION = '1.7.0';
 
 
 export var NHP_TABS = ['journal', 'routing', 'rules', 'sources', 'stats', 'mine', 'settings'];

@@ -389,7 +389,7 @@ def shoot_phone(page, tmp, theme, stem, choice):
 
 
 def gif_ringing(page, tmp):
-    """The bell ringing over a notification waiting for its acknowledgement."""
+    """The beacon lit over a notification waiting for its acknowledgement."""
     if not shutil.which(FFMPEG):
         print("ffmpeg missing: GIF skipped")
         return

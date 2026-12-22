@@ -4,6 +4,7 @@
   are built: every card and editor configured so far is redrawn once it is in, attached to the page or not, and a
   file that fails to load is fetched again.
 - test/charter.test.mjs: no filled button in the card and the panel (ha-* charter).
+- test/scenes.test.mjs: the header's scenes, one per tab, and what they show of the state.
 """
 
 import shutil
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_frontend_node_tests() -> None:
     """Run the frontend's Node tests."""
     run = subprocess.run(
-        ["node", "--test", "test/i18n-race.test.mjs", "test/charter.test.mjs"],
+        ["node", "--test", "test/i18n-race.test.mjs", "test/charter.test.mjs", "test/scenes.test.mjs"],
         cwd=ROOT,
         capture_output=True,
         text=True,

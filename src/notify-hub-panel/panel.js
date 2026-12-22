@@ -1,4 +1,5 @@
 // ── End of the folded top bar ──
+import { NHP_SCENE_CSS, nhpScene } from "./scenes.js";
 import { NHP_FILTERS, NHP_TABS, NHP_TONES, NHP_USER_TABS, NOTIFY_HUB_PANEL_VERSION, nhpAvatar, nhpEsc, nhpFill, nhpIcon } from "./base.js";
 import { notifyHubPanelFold } from "./fold.js";
 import { NOTIFY_HUB_PHONE_CSS, notifyHubPanelPhoneWatch } from "./phone.js";
@@ -523,7 +524,9 @@ export class NotifyHubPanel extends HTMLElement {
     this.toggleAttribute('bare', bare);
     this._phone?.();
     this.shadowRoot.querySelector('.page').className = `page tone-${tone}${dark ? ' night' : ''}`;
-    this._set('.scene-box', NotifyHubPanel.scene(tone === 'bad'));
+    var { scene, ground } = nhpScene(this._tab, dark, tone, this._stats);
+    this._set('.scene-box', scene);
+    this._set('.ground', ground);
     // Pill: on the title's line (the subtitle under it), at the right of the header.
     this._set(
       '.head',
@@ -558,26 +561,6 @@ export class NotifyHubPanel extends HTMLElement {
     } else if (menu) menu.remove();
     if (!this._fold) this._attachFold();
   }
-
-  // jscpd:ignore-start
-  // The header's scene, the card's own (each bundle keeps its copy: both load in one page, a shared top-level name
-  // would clash). A mailbox on its post, letters flying in along a dotted path. On an alert to acknowledge,
-  // its flag goes up and a bell rings beside it.
-  static scene(alarm) {
-    var letter = (x, y, r, k) =>
-      `<g transform="rotate(${r} ${x + 11} ${y + 7})"><g class="letter l${k}"><rect x="${x}" y="${y}" width="22" height="15" rx="2"/><path d="M${x} ${y + 2}l11 7 11-7"/></g></g>`;
-    return `<svg class="scene" viewBox="110 0 190 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
-      <path class="trail" d="M60 46 q60 -40 150 -6"/>
-      ${letter(128, 16, -4, 1)}${letter(172, 22, 6, 2)}
-      <rect class="post" x="232" y="44" width="6" height="36"/>
-      <path class="box" d="M212 44v-12a14 14 0 0 1 14-14h20a14 14 0 0 1 14 14v12z"/>
-      <path class="door" d="M212 44v-12a14 14 0 0 1 28 0v12"/><path d="M219 30h14" stroke="#22344b" stroke-width="3" stroke-linecap="round"/><rect x="221" y="35" width="10" height="5" rx="1" fill="#fff" opacity=".82"/><path d="M217 25q8 -9 17 -1M242 22h9" stroke="#fff" fill="none" opacity=".55" stroke-width="2"/>
-      <rect class="pole" x="258" y="${alarm ? 6 : 26}" width="3" height="${alarm ? 34 : 14}"/><rect class="cloth${alarm ? ' up' : ''}" x="261" y="${alarm ? 6 : 26}" width="12" height="8"/>
-      ${alarm ? '<g class="bell ring"><path class="bbody" d="M272 66v-10a8 8 0 0 1 16 0v10z"/><rect class="brim" x="270" y="65" width="20" height="3" rx="1.5"/></g><path class="wave" d="M293 50q4 5 0 10"/>' : ''}
-      <path class="tuft" d="M150 80q4-7 8 0M196 80q3-6 6 0"/>
-    </svg>`;
-  }
-  // jscpd:ignore-end
 
   _journal(d, t) {
     var c = d.counts || {};
@@ -856,28 +839,9 @@ export class NotifyHubPanel extends HTMLElement {
               --idle: var(--secondary-text-color, #727272); --info: #2563eb; --accent: #2563eb; }
       .page { min-height: 100vh; background: transparent; color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); }
       .page.tone-ok { --c: var(--accent); } .page.tone-bad { --c: var(--bad); } .page.tone-idle { --c: var(--idle); }
-      .top { position: relative; height: 90px; overflow: hidden; background: linear-gradient(#dbeafe, #f0f6ff); }
-      .night .top { background: linear-gradient(#0f1b33, #1c2a48); }
-      .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #93c5fd; } .night .ground { background: #36507e; }
-      .scene { position: absolute; right: 340px; bottom: 10px; height: 80px; width: 190px; max-width: 40%; }
-      @media (max-width: 900px) { .scene { right: 120px; opacity: .35; } }
-      .trail { fill: none; stroke: #93c5fd; stroke-width: 1.5; stroke-dasharray: 3 5; } .night .trail { stroke: #5b7bb3; }
-      .letter rect { fill: #fff; stroke: #93c5fd; stroke-width: 1.8; } .letter path { fill: none; stroke: #93c5fd; stroke-width: 1.8; }
-      .night .letter rect { fill: #e6ebf3; stroke: #5b7bb3; } .night .letter path { stroke: #5b7bb3; }
-      .post { fill: #a8743f; } .night .post { fill: #7a5534; }
-      .box { fill: #3b82f6; } .door { fill: #2563eb; } .night .box { fill: #2f5fb8; } .night .door { fill: #264f9c; }
-      .pole { fill: #64748b; } .cloth { fill: #94a3b8; } .night .pole { fill: #94a3b8; } .night .cloth { fill: #64748b; }
-      .cloth.up { fill: #ef4444; }
-      .bbody { fill: #fca5a5; } .brim { fill: #ef4444; }
-      .wave { fill: none; stroke: #ef4444; stroke-width: 2; stroke-linecap: round; animation: nhp-wave 1.8s ease-in-out infinite; }
-      .tuft { fill: none; stroke: #60a5fa; stroke-width: 2; } .night .tuft { stroke: #3b6aa8; }
-      .letter { animation: nhp-fly 6s ease-in-out infinite; } .l2 { animation-delay: -3s; }
-      .bell { transform-box: fill-box; transform-origin: 50% 0; } .bell.ring { animation: nhp-ring .9s ease-in-out infinite; }
-      @keyframes nhp-fly { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(8px, -5px); } }
-      @keyframes nhp-wave { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
-      @keyframes nhp-ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
-      @media (prefers-reduced-motion: reduce) { .letter, .wave, .bell.ring { animation: none; } }
-      .bar { position: absolute; left: 24px; right: 24px; top: 0; bottom: 10px; display: flex; align-items: center; gap: 12px; }
+      .top { position: relative; height: 90px; overflow: hidden; background: #eaf2fd; }
+      .night .top { background: #16233c; }
+${NHP_SCENE_CSS}      .bar { position: absolute; left: 24px; right: 24px; top: 0; bottom: 10px; display: flex; align-items: center; gap: 12px; }
       .head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
       .head .htxt { min-width: 84px; }
       @media (max-width: 600px) { .pill .pl { display: none; } }
@@ -898,8 +862,8 @@ export class NotifyHubPanel extends HTMLElement {
       .night .title { color: #f3f4f6; } .night .subtitle { color: #cbd5e1; }
       .pill { flex: 0 1 auto; min-width: 2.2em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 18px; font-size: 12px; line-height: 14px; font-weight: 600; padding: 4px 12px; border-radius: 999px; color: color-mix(in srgb, var(--c) 70%, #111); background: color-mix(in srgb, var(--c) 16%, #fff); }
       .round { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--c);
-               border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); background: rgba(255,255,255,.6); }
-      .night .round { background: rgba(0,0,0,.25); }
+               border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); background: rgba(255,255,255,.92); }
+      .night .round { background: rgba(22,33,56,.88); }
       .round:focus-visible, .tab:focus-visible, .btn:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .tabs { flex: 1; min-width: 0; display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; }
       .tab { font: inherit; font-size: 14px; font-weight: 600; background: none; border: 0; padding: 14px 0; cursor: pointer; white-space: nowrap;

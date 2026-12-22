@@ -10,6 +10,11 @@ subtitle: A tour of the Notify Hub page in the sidebar, tab by tab.
 
 The panel is for administrators; other users only see [My notifications](my-notifications.md). A red badge on the sidebar entry shows while a critical notification waits for an acknowledgement.
 
+Each tab has its own illustrated header, which shows the state of the hub: a red beacon lights while a critical notification waits, *z z z* shows during the quiet hours. The one of **Statistics** draws your last seven days: a pile of letters per day and the ring of the priorities.
+
+> [!EXAMPLE]
+> A water leak is not acknowledged yet: whatever the tab open, the beacon is lit; in **Rules** the light is red and the barrier open.
+
 ## Journal
 
 Every notification of the last days: its message, source, people, time and status — sent, held, in the digest, duplicate, snoozed, resolved, waiting for an acknowledgement… Filter by status or source. From here, **Acknowledge** or put **Later** a critical one, and press the buttons a notification carries.

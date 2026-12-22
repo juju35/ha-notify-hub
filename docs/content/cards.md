@@ -6,7 +6,7 @@ subtitle: Today's notifications on a dashboard.
 ---
 
 > [!SUMMARY]
-> One card, nothing to install: today's figures and the latest notifications, with the **Acknowledge** button when something critical waits. Its bell rings when a critical notification waits.
+> One card, nothing to install: today's figures and the latest notifications, with the **Acknowledge** button when something critical waits. Its mailbox raises its flag and a beacon lights when a critical notification waits.
 
 ## Add the card
 
