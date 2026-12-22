@@ -8,14 +8,14 @@
  * under it, the current tab in the address.
  * https://github.com/juju35/ha-notify-hub
  */
-export var NOTIFY_HUB_PANEL_VERSION = '1.6.0';
+export var NOTIFY_HUB_PANEL_VERSION = '1.6.1';
 
 
 export var NHP_TABS = ['journal', 'routing', 'rules', 'sources', 'stats', 'mine', 'settings'];
 // A user who is not an administrator only gets their own choices.
 export var NHP_USER_TABS = ['mine'];
 export var NHP_FILTERS = ['all', 'critical', 'pending', 'snoozed', 'grouped', 'held', 'resolved', 'duplicate'];
-export var NHP_TONES = { delivered: 'ok', acknowledged: 'ok', pending: 'bad', held: 'idle', grouped: 'warn', duplicate: 'info', nobody: 'bad', failed: 'bad', muted: 'idle', unsubscribed: 'idle', snoozed: 'info', resolved: 'ok', burst: 'idle' };
+export var NHP_TONES = { delivered: 'ok', acknowledged: 'ok', pending: 'bad', held: 'idle', grouped: 'warn', duplicate: 'info', nobody: 'bad', failed: 'bad', offline: 'warn', muted: 'idle', unsubscribed: 'idle', snoozed: 'info', resolved: 'ok', burst: 'idle' };
 export var NHP_ICONS = {
   link: 'M3.9,12C3.9,10.29 5.29,8.9 7,8.9H11V7H7A5,5 0 0,0 2,12A5,5 0 0,0 7,17H11V15.1H7C5.29,15.1 3.9,13.71 3.9,12M8,13H16V11H8V13M17,7H13V8.9H17C18.71,8.9 20.1,10.29 20.1,12C20.1,13.71 18.71,15.1 17,15.1H13V17H17A5,5 0 0,0 22,12A5,5 0 0,0 17,7Z',
   bell: 'M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21',

@@ -606,7 +606,7 @@ export class NotifyHubPanel extends HTMLElement {
       ? rows
           .map((e) => {
             var tone = NHP_TONES[e.status] || 'ok';
-            var status = { pending: t.f_pending, grouped: t.f_grouped, held: t.f_held, duplicate: t.f_duplicate, nobody: t.st_nobody, failed: t.st_failed, muted: t.st_muted, unsubscribed: t.st_unsubscribed, snoozed: t.f_snoozed, resolved: t.f_resolved, burst: t.st_burst }[e.status];
+            var status = { pending: t.f_pending, grouped: t.f_grouped, held: t.f_held, duplicate: t.f_duplicate, nobody: t.st_nobody, failed: t.st_failed, offline: t.st_offline, muted: t.st_muted, unsubscribed: t.st_unsubscribed, snoozed: t.f_snoozed, resolved: t.f_resolved, burst: t.st_burst }[e.status];
             var extra = nhxRowSub(e, t, when);
             var look = looks[e.source_key] || { name: e.source, domain: e.domain };
             var source = e.source_key

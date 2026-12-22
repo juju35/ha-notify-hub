@@ -7,7 +7,7 @@ from typing import Final
 
 DOMAIN: Final = "notify_hub"
 TITLE: Final = "Notify Hub"
-VERSION: Final = "1.6.0"
+VERSION: Final = "1.6.1"
 
 # Priorities, from the most to the least urgent.
 PRIORITY_CRITICAL: Final = "critical"
@@ -25,13 +25,21 @@ STATUS_PENDING: Final = "pending"  # critical, waiting to be acknowledged
 STATUS_ACKNOWLEDGED: Final = "acknowledged"
 STATUS_NOBODY: Final = "nobody"  # no channel to send it to
 STATUS_FAILED: Final = "failed"
+STATUS_OFFLINE: Final = "offline"  # its phones only take local push and are not connected: sent when they are
 STATUS_MUTED: Final = "muted"  # its source is muted: kept in the journal, sent to nobody
 STATUS_UNSUBSCRIBED: Final = "unsubscribed"  # everyone it was meant for turned it off in "My notifications"
 STATUS_SNOOZED: Final = "snoozed"  # "Remind me later": sent again at `next`
 STATUS_RESOLVED: Final = "resolved"  # its `resolve_when` condition came true: cleared from the phones
 STATUS_BURST: Final = "burst"  # part of a burst of its source: counted in one summary instead
 # The statuses still "open": a resolve_when condition, an action button or "Remind me later" can still act on them.
-OPEN_STATUSES: Final = (STATUS_DELIVERED, STATUS_PENDING, STATUS_HELD, STATUS_GROUPED, STATUS_SNOOZED)
+OPEN_STATUSES: Final = (
+    STATUS_DELIVERED,
+    STATUS_PENDING,
+    STATUS_HELD,
+    STATUS_GROUPED,
+    STATUS_SNOOZED,
+    STATUS_OFFLINE,
+)
 
 # Options (entry options, edited in the panel's Rules and Settings tabs or the options flow).
 CONF_QUIET_START: Final = "quiet_start"
