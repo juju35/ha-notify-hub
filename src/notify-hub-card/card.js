@@ -1,6 +1,6 @@
 /**
- * notify-hub-card — the notifications of the house handled by Notify Hub: an illustrated header (a bell ringing,
- * letters flying, night with the dark theme) with the state of the hub, the counts (sent today, waiting for the
+ * notify-hub-card — the notifications of the house handled by Notify Hub: an illustrated header (letters flying down
+ * the street into the mailbox, a beacon on an alert, night with the dark theme) with the state of the hub, the counts (sent today, waiting for the
  * digest, held by the quiet hours, critical to acknowledge) and the latest notifications, a critical one with its
  * Acknowledge button, each with its source (the integration's logo, or the icon and color set for it in the panel).
  * Reads the hub's "Critical to acknowledge" sensor (its `notify_hub` attribute). With `mine: true`, the notifications
@@ -9,9 +9,10 @@
  * https://github.com/juju35/ha-notify-hub
  */
 import { pickerDefine } from "./card-picker.js";
+import { NHS_CSS, NHS_JOURNAL_FLOOR, nhsFloor, nhsJournal, nhsKit, nhsSvg } from "../scene/scene.js";
 import { NH_CARD_I18N } from "./i18n/nh-card-i18n.js";
 
-export var NOTIFY_HUB_CARD_VERSION = '1.6.1';
+export var NOTIFY_HUB_CARD_VERSION = '1.7.0';
 
 
 export var NH_DEFAULTS = { rows: 4, illustration_theme: 'auto', mine: false };
@@ -291,8 +292,8 @@ export class NotifyHubCard extends HTMLElement {
     nhMorph(
       card,
       `<div class="banner">
-          ${NotifyHubCard.scene(tone === 'bad')}
-          <div class="ground"></div>
+          <div class="scene-box">${NotifyHubCard.scene(this._night(), tone)}</div>
+          <div class="ground">${nhsFloor(this._night(), ...NHS_JOURNAL_FLOOR)}</div>
           <div class="head">
             <span class="ico">${nhIcon('bell')}</span>
             <span class="htxt"><span class="trow"><span class="title">${nhEsc(title)}</span>${pill ? `<span class="pill">${nhEsc(pill)}</span>` : ''}</span>${subtitle ? `<span class="subtitle">${nhEsc(subtitle)}</span>` : ''}</span>
@@ -302,21 +303,12 @@ export class NotifyHubCard extends HTMLElement {
     );
   }
 
-  // The header's scene: a mailbox on its post, letters flying in along a dotted path. On an alert to acknowledge,
-  // its flag goes up and a bell rings beside it.
-  static scene(alarm) {
-    var letter = (x, y, r, k) =>
-      `<g transform="rotate(${r} ${x + 11} ${y + 7})"><g class="letter l${k}"><rect x="${x}" y="${y}" width="22" height="15" rx="2"/><path d="M${x} ${y + 2}l11 7 11-7"/></g></g>`;
-    return `<svg class="scene" viewBox="110 0 190 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
-      <path class="trail" d="M60 46 q60 -40 150 -6"/>
-      ${letter(128, 16, -4, 1)}${letter(172, 22, 6, 2)}
-      <rect class="post" x="232" y="44" width="6" height="36"/>
-      <path class="box" d="M212 44v-12a14 14 0 0 1 14-14h20a14 14 0 0 1 14 14v12z"/>
-      <path class="door" d="M212 44v-12a14 14 0 0 1 28 0v12"/><path d="M219 30h14" stroke="#22344b" stroke-width="3" stroke-linecap="round"/><rect x="221" y="35" width="10" height="5" rx="1" fill="#fff" opacity=".82"/><path d="M217 25q8 -9 17 -1M242 22h9" stroke="#fff" fill="none" opacity=".55" stroke-width="2"/>
-      <rect class="pole" x="258" y="${alarm ? 6 : 26}" width="3" height="${alarm ? 34 : 14}"/><rect class="cloth${alarm ? ' up' : ''}" x="261" y="${alarm ? 6 : 26}" width="12" height="8"/>
-      ${alarm ? '<g class="bell ring"><path class="bbody" d="M272 66v-10a8 8 0 0 1 16 0v10z"/><rect class="brim" x="270" y="65" width="20" height="3" rx="1.5"/></g><path class="wave" d="M293 50q4 5 0 10"/>' : ''}
-      <path class="tuft" d="M150 80q4-7 8 0M196 80q3-6 6 0"/>
-    </svg>`;
+  // The header's scene: the panel's Journal one (letters flying down the street into the mailbox), the mailbox at the
+  // right. On an alert to acknowledge its flag goes up and a beacon lights beside it.
+  static scene(night, tone) {
+    var k = nhsKit('card', night, tone);
+    nhsJournal(k, [625, 79, 0.8]);
+    return nhsSvg(k, 584);
   }
 
   async _click(ev) {
@@ -337,30 +329,15 @@ export class NotifyHubCard extends HTMLElement {
               --nh-idle: var(--secondary-text-color, #727272); --nh-info: #2563eb; --nh-accent: #2563eb; }
       ha-card { overflow: hidden; container-type: inline-size; }
       ha-card.tone-ok { --c: var(--nh-accent); } ha-card.tone-bad { --c: var(--nh-bad); } ha-card.tone-idle { --c: var(--nh-idle); }
-      .banner { position: relative; height: 90px; overflow: hidden; background: linear-gradient(#dbeafe, #f0f6ff); }
-      .night .banner { background: linear-gradient(#0f1b33, #1c2a48); }
-      .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #93c5fd; }
-      .night .ground { background: #36507e; }
-      .scene { position: absolute; right: 8px; bottom: 10px; height: 72px; width: 171px; max-width: 46%; }
-      /* The title block ends before the scene; on a narrow card the scene steps back behind it instead. */
+      .banner { position: relative; height: 90px; overflow: hidden; background: #eaf2fd; }
+      .night .banner { background: #16233c; }
+${NHS_CSS}
+      /* The scene fades behind the title; a narrow card fades it further, a wide one shows the house too. */
+      .scene-box { position: absolute; inset: 0; --fade: linear-gradient(90deg, rgba(0,0,0,.12) 44%, #000 64%); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+      .scene { left: calc(100% - 652px); }
       .htxt { max-width: 48%; }
-      @container (max-width: 380px) { .scene { opacity: .35; } .htxt { max-width: none; } }
-      .trail { fill: none; stroke: #93c5fd; stroke-width: 1.5; stroke-dasharray: 3 5; } .night .trail { stroke: #5b7bb3; }
-      .letter rect { fill: #fff; stroke: #93c5fd; stroke-width: 1.8; } .letter path { fill: none; stroke: #93c5fd; stroke-width: 1.8; }
-      .night .letter rect { fill: #e6ebf3; stroke: #5b7bb3; } .night .letter path { stroke: #5b7bb3; }
-      .post { fill: #a8743f; } .night .post { fill: #7a5534; }
-      .box { fill: #3b82f6; } .door { fill: #2563eb; } .night .box { fill: #2f5fb8; } .night .door { fill: #264f9c; }
-      .pole { fill: #64748b; } .cloth { fill: #94a3b8; } .night .pole { fill: #94a3b8; } .night .cloth { fill: #64748b; }
-      .cloth.up { fill: #ef4444; }
-      .bbody { fill: #fca5a5; } .brim { fill: #ef4444; }
-      .wave { fill: none; stroke: #ef4444; stroke-width: 2; stroke-linecap: round; animation: nh-wave 1.8s ease-in-out infinite; }
-      .tuft { fill: none; stroke: #60a5fa; stroke-width: 2; } .night .tuft { stroke: #3b6aa8; }
-      .letter { animation: nh-fly 6s ease-in-out infinite; } .l2 { animation-delay: -3s; }
-      .bell { transform-box: fill-box; transform-origin: 50% 0; } .bell.ring { animation: nh-ring .9s ease-in-out infinite; }
-      @keyframes nh-fly { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(6px, -4px); } }
-      @keyframes nh-wave { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
-      @keyframes nh-ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
-      @media (prefers-reduced-motion: reduce) { .letter, .wave, .bell.ring { animation: none; } }
+      @container (max-width: 380px) { .scene-box { --fade: linear-gradient(90deg, rgba(0,0,0,.12) 58%, #000 84%); } .htxt { max-width: none; } }
+      @container (min-width: 640px) { .scene { left: calc(100% - 860px); } }
       .head { position: absolute; left: 16px; right: 16px; top: 16px; display: flex; align-items: flex-start; gap: 12px; }
       .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
              background: color-mix(in srgb, var(--c) 18%, #fff); color: var(--c); }

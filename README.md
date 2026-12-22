@@ -59,9 +59,9 @@ Home Assistant integration that puts **one hub in front of all your notification
 - **Inbox** — each person's received notifications, unread ones marked, in *My notifications* and on the card (`mine: true`); an administrator opens anyone's *My notifications* (**View as**) to set it up for them
 - **Migration assistant** — finds the automations and scripts that still send to a phone directly (`notify.mobile_app_…`) and rewrites the steps you tick to go through the hub, after a copy of the file
 - **Automations** — events and device triggers when a notification is acknowledged, snoozed, resolved, escalated or one of its buttons pressed; the away mode as a switch
-- **Panel** (administrators) — journal with filters (by status or source), people and channels, rules, sources, statistics, settings and test buttons; a red badge on the sidebar entry while something waits for an acknowledgement; the top bar can be hidden (Settings tab), the tabs staying with the menu and the buttons
+- **Panel** (administrators) — journal with filters (by status or source), people and channels, rules, sources, statistics, settings and test buttons; an illustrated header per tab; a red badge on the sidebar entry while something waits for an acknowledgement; the top bar can be hidden (Settings tab), the tabs staying with the menu and the buttons
 - **Card** — today's figures and the latest notifications, with the Acknowledge and Later buttons, or the user's own inbox
-- Animated illustrated header (bell ringing when something critical waits), light and dark
+- Animated illustrated header: letters flying down the street into the mailbox, its flag up and a beacon lit when something critical waits; light and dark
 - **Sensors** — sent today, grouped, held, duplicates avoided, to acknowledge
 - Journal kept across restarts (7 days by default)
 - 22 languages
