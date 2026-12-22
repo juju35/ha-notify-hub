@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1 - 2026-12-22
+
+### Fixes
+- **A phone without cloud push** (the Companion app without Google services) that is not connected to Home Assistant no longer loses its notifications: they wait as *Phone offline* in the journal and are sent within 30 seconds of its connection, for 24 hours at most, outside the quiet hours unless critical. A critical one escalates meanwhile, to the SMS service too, instead of ending as *Failed*. The log says it once in one line, without a traceback. The same whether the person's channel is the phone's `notify.mobile_app_*` service or its notify entity (#49).
+
 ## 1.6.0 - 2026-12-22
 
 ### Features

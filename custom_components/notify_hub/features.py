@@ -16,6 +16,7 @@
   the announcement volume (`tts_volume`) and back to each player's own volume after (`tts_restore`);
 - escalation in steps (`escalation_steps`), with an on-call calendar;
 - per person, the alerts and infos held for their own quiet hours (`later`);
+- per person, the notifications their phone could not get while it was not connected (`offline`);
 - events for the automations and the hub device's triggers: acknowledged, snoozed, resolved, escalated, action;
 - the statistics (panel's Statistics tab) and each person's inbox (read / unread, "My notifications").
 """
@@ -32,7 +33,9 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 from homeassistant.const import STATE_HOME, STATE_ON
 from homeassistant.core import CALLBACK_TYPE, Context, Event, callback
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
@@ -64,6 +67,7 @@ from .const import (
     STATUS_GROUPED,
     STATUS_HELD,
     STATUS_MUTED,
+    STATUS_OFFLINE,
     STATUS_PENDING,
     STATUS_RESOLVED,
     STATUS_SNOOZED,
@@ -76,8 +80,21 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# A notification waits this long for a phone that is not connected, while its status is one of these.
+OFFLINE_FOR = timedelta(hours=24)
+# The error of a phone's notify entity then (mobile_app).
+NOT_CONNECTED = "device_not_connected_for_local_push_notifications"
+_WAITING = {STATUS_OFFLINE, STATUS_DELIVERED, STATUS_PENDING, STATUS_HELD}
 # The statuses that count in a burst (what actually went, or would have gone, out).
-_COUNTED = {STATUS_DELIVERED, STATUS_PENDING, STATUS_HELD, STATUS_GROUPED, STATUS_ACKNOWLEDGED, STATUS_SNOOZED}
+_COUNTED = {
+    STATUS_DELIVERED,
+    STATUS_PENDING,
+    STATUS_HELD,
+    STATUS_GROUPED,
+    STATUS_ACKNOWLEDGED,
+    STATUS_SNOOZED,
+    STATUS_OFFLINE,
+}
 # A resolve_when condition is followed this long; older notifications are left as they are.
 RESOLVE_FOR = timedelta(hours=24)
 # A source sending at least this many alerts and infos a day (on average) is suggested for the digest.
@@ -137,6 +154,9 @@ class HubFeatures:
         self._swept: datetime | None = None  # the last sweep of the snapshots folder
         # One lock per media player: its announcements follow one another (volume read, set, put back).
         self._speaker_locks: dict[str, asyncio.Lock] = {}
+        # The phones that refused the last notification: no cloud push, and not connected to Home Assistant.
+        self._offline: set[str] = set()
+        self._releasing = False  # _release_offline is under way (a slow phone can outlast the tick)
 
     # ── Lifecycle ───────────────────────────────────────────────────────────
 
@@ -156,6 +176,7 @@ class HubFeatures:
     async def features_tick(self: NotifyHub, now: datetime) -> bool:
         changed = await self._wake_snoozed(now)
         changed = await self._release_later(now) or changed
+        changed = await self._release_offline(now) or changed
         changed = await self._end_bursts(now) or changed
         if self._swept is None or now - self._swept >= SWEEP_EVERY:
             self.sweep_images(now)
@@ -421,7 +442,7 @@ class HubFeatures:
                 p for p in self._targets(entry.get("requested"), present_only=False) if not ids or p["entity_id"] in ids
             ]
             await self._deliver(entry, targets, critical=critical, chosen=True)
-            if critical and entry["status"] == STATUS_DELIVERED:
+            if critical and entry["status"] in (STATUS_DELIVERED, STATUS_OFFLINE):
                 entry["status"] = STATUS_PENDING
                 entry["stage"] = 0
                 entry["next"] = (now + timedelta(minutes=self.first_escalation())).isoformat()
@@ -463,7 +484,7 @@ class HubFeatures:
         changed = False
         quiet = self.is_quiet(now)
         for entry in self.journal:
-            if not entry.get("later") or entry["status"] not in (STATUS_HELD, STATUS_DELIVERED):
+            if not entry.get("later") or entry["status"] not in (STATUS_HELD, STATUS_DELIVERED, STATUS_OFFLINE):
                 continue
             if quiet and not self.entry_rule(entry).get("ignore_quiet"):
                 # Their own quiet hours are over, but the house's are not.
@@ -487,6 +508,90 @@ class HubFeatures:
                 if entry["status"] == STATUS_HELD:
                     entry["status"] = STATUS_DELIVERED if entry.get("people") else STATUS_FAILED
         return changed
+
+    # ── Per person: a phone not connected ───────────────────────────────────
+
+    @staticmethod
+    def not_connected(service: str, err: Exception) -> bool:
+        """Whether a phone refused a notification because it has no cloud push and is not connected now. Its notify
+        entity names that error; for its `mobile_app_*` service, it is the only error raised."""
+        if not isinstance(err, HomeAssistantError) or isinstance(err, ServiceValidationError):
+            return False
+        return err.translation_key == NOT_CONNECTED or service.startswith("mobile_app_")
+
+    def _may_reach(self: NotifyHub, channel: str) -> bool:
+        """Whether it is worth sending to this phone (its service or its notify entity) again: False for any other
+        channel, and while Home Assistant's mobile app integration has no connection from it and no cloud push for
+        it; True when that cannot be read."""
+        domain, _, service = channel.partition(".")
+        is_service = service.startswith("mobile_app_") and self.hass.services.has_service(domain, service)
+        entity = None if is_service else er.async_get(self.hass).async_get(channel)
+        if not is_service and (entity is None or entity.platform != "mobile_app" or not self.hass.states.get(channel)):
+            return False
+        try:
+            data = self.hass.data["mobile_app"]
+            if entity is None:
+                webhook = data["notify"].registered_targets[service]
+                app = data["config_entries"][webhook].data
+            else:
+                app = self.hass.config_entries.async_get_entry(entity.config_entry_id).data
+                webhook = app["webhook_id"]
+            return webhook in data["push_channel"] or "push_url" in app["app_data"]
+        except (AttributeError, KeyError, TypeError):
+            return True
+
+    async def _release_offline(self: NotifyHub, now: datetime) -> bool:
+        """Send what waits for a phone that connected since, the oldest first (a newer one with the same tag then
+        takes its place), outside the quiet hours unless critical; given up after OFFLINE_FOR. One run at a time."""
+        if self._releasing:
+            return False
+        self._releasing = True
+        try:
+            return await self._send_offline(now)
+        finally:
+            self._releasing = False
+
+    async def _send_offline(self: NotifyHub, now: datetime) -> bool:
+        changed = False
+        quiet = self.is_quiet(now)
+        for entry in list(reversed(self.journal)):
+            if not entry.get("offline") or entry["status"] not in _WAITING:
+                continue
+            if now - dt_util.parse_datetime(entry["time"]) > OFFLINE_FOR:
+                entry.pop("offline")
+                if entry["status"] == STATUS_OFFLINE:
+                    entry["status"] = STATUS_FAILED
+                changed = True
+                continue
+            critical = entry.get("priority") == PRIORITY_CRITICAL
+            anytime = critical or self.entry_rule(entry).get("ignore_quiet")
+            if quiet and not anytime:
+                continue
+            for person in self._targets(entry.get("offline"), present_only=False):
+                # Acknowledged or resolved while the previous person's was sent: over for everyone.
+                if entry["status"] not in _WAITING:
+                    break
+                if anytime or not self.person_is_quiet(person, now):
+                    changed = await self._send_waiting(entry, person, critical) or changed
+        return changed
+
+    async def _send_waiting(self: NotifyHub, entry: dict[str, Any], person: dict[str, Any], critical: bool) -> bool:
+        lang = await self.language_of(person)
+        sent = False
+        for channel in person["channels"]:
+            if self._may_reach(channel):
+                sent = await self._call(channel, entry, critical=critical, lang=lang) or sent
+        if not sent:
+            return False
+        entry["people"] = sorted({*entry["people"], person["name"]})
+        entry["people_ids"] = sorted({*(entry.get("people_ids") or []), person["entity_id"]})
+        if left := [i for i in entry.get("offline") or [] if i != person["entity_id"]]:
+            entry["offline"] = left
+        else:
+            entry.pop("offline", None)
+        if entry["status"] == STATUS_OFFLINE:
+            entry["status"] = STATUS_DELIVERED
+        return True
 
     # ── Bursts ──────────────────────────────────────────────────────────────
 

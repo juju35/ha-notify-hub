@@ -379,7 +379,7 @@ Every option is in the visual editor.
 2. A notification whose `resolve_when` is already true is journaled as resolved; a duplicate of a recent notification (same topic, or same title and message, within the duplicate window) is journaled and dropped; past the burst threshold of its source, it waits for the burst summary.
 3. The people concerned are worked out (those asked, else everyone; for `alert` and `info`, only those at home when someone is).
 4. `digest` always waits for the next digest time, and so does `info` when nobody is home (unless the away mode is on); during the quiet hours, `alert` and `info` are held — and, per person, during their own quiet hours or *do not disturb*.
-5. Otherwise it goes to each person's phones, in their language, and is announced on the speakers when its priority asks for it. A `critical` notification carries an Acknowledge button and starts the escalation; a `tag` replaces the previous notification with that tag.
+5. Otherwise it goes to each person's phones, in their language, and is announced on the speakers when its priority asks for it. A phone without cloud push (the Companion app without Google services, F-Droid's *minimal* one) only gets notifications while it is connected to Home Assistant: for someone with no other channel, they wait as *Phone offline* and go when it connects, for 24 hours at most. A `critical` notification carries an Acknowledge button and starts the escalation; a `tag` replaces the previous notification with that tag.
 6. Every 30 seconds, the hub releases what the quiet hours held, sends the digests and the burst summaries that are due, wakes the snoozed notifications, escalates, resolves what `resolve_when` says is over and prunes the journal.
 
 ## Development

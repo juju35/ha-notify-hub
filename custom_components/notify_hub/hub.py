@@ -26,6 +26,8 @@ Then the extras (features.py): "Remind me later", the buttons given to `send` (`
 snapshot, a `tag` that replaces the previous notification, `resolve_when` (cleared once the condition is true), bursts
 of one source summed up, voice announcements, escalation in steps with an on-call calendar, the statistics and each
 person's inbox.
+A phone without cloud push (the Companion app without Google services) only gets a notification while it is connected to
+Home Assistant: someone reachable on such phones only is kept in `offline`, and sent to once one connects (features.py).
 Everything is kept in a journal (.storage), newest first, for the panel, the card and the sensors.
 """
 
@@ -100,6 +102,7 @@ from .const import (
     STATUS_HELD,
     STATUS_MUTED,
     STATUS_NOBODY,
+    STATUS_OFFLINE,
     STATUS_PENDING,
     STATUS_RESOLVED,
     STATUS_SNOOZED,
@@ -117,7 +120,15 @@ _LOGGER = logging.getLogger(__name__)
 SERVICE_SEND_MESSAGE = "send_message"  # notify.send_message: the notify entities' action
 
 # The statuses that count as "handled" for the duplicate check (a failed or duplicate one does not block the next).
-_HANDLED = {STATUS_DELIVERED, STATUS_HELD, STATUS_GROUPED, STATUS_PENDING, STATUS_ACKNOWLEDGED, STATUS_SNOOZED}
+_HANDLED = {
+    STATUS_DELIVERED,
+    STATUS_HELD,
+    STATUS_GROUPED,
+    STATUS_PENDING,
+    STATUS_ACKNOWLEDGED,
+    STATUS_SNOOZED,
+    STATUS_OFFLINE,
+}
 # A user's profile language is read again after this long (they may change it).
 LANGUAGE_CACHE = timedelta(hours=1)
 # Lines listed in a digest message; the rest are counted.
@@ -581,7 +592,8 @@ class NotifyHub(HubFeatures):
     async def _send_critical(self, entry: dict[str, Any], people: list[str] | None) -> None:
         targets = self._targets(people, present_only=False)
         await self._deliver(entry, targets, critical=True)
-        if entry["status"] == STATUS_DELIVERED:
+        # Nobody reached because the phones are not connected: the escalation (the SMS) matters all the more.
+        if entry["status"] in (STATUS_DELIVERED, STATUS_OFFLINE):
             entry["status"] = STATUS_PENDING
             entry["stage"] = 0
             entry["next"] = (dt_util.utcnow() + timedelta(minutes=self.first_escalation())).isoformat()
@@ -608,6 +620,7 @@ class NotifyHub(HubFeatures):
                 targets = [p for p in targets if p["entity_id"] not in later]
         reached: list[str] = []
         ids: list[str] = []
+        offline: list[str] = []
         for person in targets:
             ok = False
             lang = await self.language_of(person)
@@ -616,15 +629,23 @@ class NotifyHub(HubFeatures):
             if ok:
                 reached.append(person["name"])
                 ids.append(person["entity_id"])
+            elif self._offline.intersection(person["channels"]):
+                offline.append(person["entity_id"])
         entry["people"] = sorted(set(entry["people"]) | set(reached))
         entry["people_ids"] = sorted(set(entry.get("people_ids") or []) | set(ids))
         if later:
             entry["later"] = sorted(set(entry.get("later") or []) | set(later))
+        if waiting := sorted((set(entry.get("offline") or []) | set(offline)) - set(ids)):
+            entry["offline"] = waiting
+        else:
+            entry.pop("offline", None)
         if reached:
             entry["status"] = STATUS_DELIVERED
             await self.async_announce(entry)
+        elif later:
+            entry["status"] = STATUS_HELD
         else:
-            entry["status"] = STATUS_HELD if later else STATUS_FAILED
+            entry["status"] = STATUS_OFFLINE if offline else STATUS_FAILED
 
     async def _call(self, channel: str, entry: dict[str, Any], *, critical: bool, lang: str | None = None) -> bool:
         domain, _, service = channel.partition(".")
@@ -647,11 +668,22 @@ class NotifyHub(HubFeatures):
         token = SENDING.set(True)
         try:
             await self.hass.services.async_call(domain, service, payload, blocking=True)
-        except Exception:  # noqa: BLE001 — one channel failing must not stop the others
-            _LOGGER.exception("Notify Hub could not send through %s", channel)
+        except Exception as err:  # noqa: BLE001 — one channel failing must not stop the others
+            if self.not_connected(service, err):
+                if channel not in self._offline:
+                    _LOGGER.warning(
+                        "Notify Hub: the phone of %s is not connected to Home Assistant and has no cloud push; "
+                        "its notifications wait until it connects",
+                        channel,
+                    )
+                self._offline.add(channel)
+            else:
+                self._offline.discard(channel)
+                _LOGGER.exception("Notify Hub could not send through %s", channel)
             return False
         finally:
             SENDING.reset(token)
+        self._offline.discard(channel)
         return True
 
     def _mobile_data(

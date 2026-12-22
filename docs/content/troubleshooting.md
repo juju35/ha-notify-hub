@@ -17,10 +17,18 @@ Find it in the **Journal** and read its status:
 - *Duplicate* — the same notification came a moment before.
 - *Turned off by the recipients* — the people concerned unticked it in **My notifications**.
 - *Nobody to notify* — no person had a channel: see the **Routing** tab.
+- *Phone offline* — the phone wasn't connected to Home Assistant and can't be reached through the cloud: it comes when the phone connects, within 24 hours (see below).
 - *Snoozed* — someone tapped **Later**: it comes back after the delay.
 - *Resolved* — its `resolve_when` came true (or a newer one with the same tag replaced it).
 - *In a burst summary* — its source sent many in a row: they arrive as one summary.
 - Held for *you* only — your own quiet hours or *do not disturb* (**Routing**).
+
+## Notifications only come when I open the app
+
+The Companion app without Google services (F-Droid's *minimal* version, a phone without the Play Store) has no cloud push: Home Assistant reaches it only over its own connection. In the app, open **Settings → Companion app → your server** and set **Persistent connection** to **Always**, then exclude the app from the phone's battery optimization. Until the phone connects, its notifications wait as *Phone offline*.
+
+> [!TIP]
+> Give that person a second channel in **Routing** (Telegram, a tablet) so that a notification reaches them meanwhile.
 
 ## A person gets nothing
 
