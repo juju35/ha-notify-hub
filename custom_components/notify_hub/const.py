@@ -7,7 +7,7 @@ from typing import Final
 
 DOMAIN: Final = "notify_hub"
 TITLE: Final = "Notify Hub"
-VERSION: Final = "1.5.0"
+VERSION: Final = "1.6.0"
 
 # Priorities, from the most to the least urgent.
 PRIORITY_CRITICAL: Final = "critical"
@@ -100,6 +100,9 @@ CONF_LANGUAGES: Final = "languages"
 # The panel's top bar: "off" (shown) or "all" (hidden, the tabs stay with the menu and the buttons).
 CONF_HIDE_HEADER: Final = "hide_header"
 HIDE_HEADER_MODES: Final = ("off", "all")
+# The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
+CONF_PHONE_HEADER: Final = "phone_header"
+PHONE_HEADERS: Final = ("normal", "tall")
 
 DEFAULT_QUIET_START: Final = "22:00"
 DEFAULT_QUIET_END: Final = "07:00"

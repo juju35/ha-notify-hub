@@ -1,6 +1,7 @@
 // ── End of the folded top bar ──
 import { NHP_FILTERS, NHP_TABS, NHP_TONES, NHP_USER_TABS, NOTIFY_HUB_PANEL_VERSION, nhpAvatar, nhpEsc, nhpFill, nhpIcon } from "./base.js";
 import { notifyHubPanelFold } from "./fold.js";
+import { NOTIFY_HUB_PHONE_CSS, notifyHubPanelPhoneWatch } from "./phone.js";
 import { NHM_STYLES, nhmMigration, nhmViewAs } from "./migrate.js";
 import { NHX_STYLES, nhxEscalation, nhxInbox, nhxPersonFields, nhxPersonTags, nhxRowEnd, nhxRowSub, nhxRules, nhxStats, nhxThumb, nhxVoice } from "./extras.js";
 import { NH_PANEL_I18N } from "./i18n/nh-panel-i18n.js";
@@ -452,6 +453,9 @@ export class NotifyHubPanel extends HTMLElement {
       var esc = [...(this._options().escalation_minutes || [5, 10])];
       esc[key === 'esc0' ? 0 : 1] = Number(el.value);
       this._draft.escalation_minutes = esc;
+    } else if (key === 'phone_header') {
+      this._ws({ type: 'notify_hub/save', options: { phone_header: el.checked ? 'tall' : 'normal' } }, this._t().saved);
+      return;
     } else if (key === 'hide_header') {
       // Applied at once (like the other ha-* panels): saved without waiting for the Save button.
       this._ws({ type: 'notify_hub/save', options: { hide_header: el.checked ? 'all' : 'off' } }, this._t().saved);
@@ -508,7 +512,7 @@ export class NotifyHubPanel extends HTMLElement {
     var bare = (d?.options?.hide_header || 'off') !== 'off';
     if (!this._built) {
       this._built = true;
-      this.shadowRoot.innerHTML = `<style>${NotifyHubPanel.styles()}</style>
+      this.shadowRoot.innerHTML = `<style>${NotifyHubPanel.styles()}${NOTIFY_HUB_PHONE_CSS}</style>
         <div class="page">
           <header class="top"><div class="scene-box"></div><div class="ground"></div><div class="bar"><span class="menu-slot"></span><span class="head"></span><span class="btns"></span></div></header>
           <div class="tabbar"><span class="menu-slot"></span><nav class="tabs" role="tablist"></nav><span class="btns"></span></div>
@@ -517,6 +521,7 @@ export class NotifyHubPanel extends HTMLElement {
         </div>`;
     }
     this.toggleAttribute('bare', bare);
+    this._phone?.();
     this.shadowRoot.querySelector('.page').className = `page tone-${tone}${dark ? ' night' : ''}`;
     this._set('.scene-box', NotifyHubPanel.scene(tone === 'bad'));
     // Pill: on the title's line (the subtitle under it), at the right of the header.
@@ -818,6 +823,7 @@ export class NotifyHubPanel extends HTMLElement {
         <label class="field"><span>${nhpEsc(t.retention)} (${nhpEsc(t.days)})</span><input type="number" min="1" max="90" data-key="retention_days" value="${nhpEsc(o.retention_days ?? 7)}"></label>
         ${this._saveBar(t)}
         ${this._switch('hide_header', t.hide_header, (o.hide_header || 'off') !== 'off', t.hide_header_help)}
+        ${this._switch('phone_header', `${t.phone_header}${t.phone_colon}${t.phone_tall}`, o.phone_header === 'tall')}
       </div></section>
       <section class="col"><h2>${nhpEsc(t.test)}</h2><div class="card"><div class="actions">
         <button type="button" class="btn" data-act="test" data-priority="info">${nhpEsc(t.test_info)}</button>
@@ -999,4 +1005,5 @@ export class NotifyHubPanel extends HTMLElement {
     return connected?.apply(this, args);
   };
 }
+notifyHubPanelPhoneWatch(NotifyHubPanel, (panel) => (panel._data?.options || panel._mineData)?.phone_header);
 if (!customElements.get('notify-hub-panel')) customElements.define('notify-hub-panel', NotifyHubPanel);

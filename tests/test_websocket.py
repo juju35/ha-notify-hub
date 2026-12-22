@@ -48,6 +48,9 @@ async def test_state_and_save(hass: HomeAssistant, hass_ws_client, sent) -> None
     assert options[CONF_PEOPLE] == {"person.anne": [ANNE]}
     assert CONF_SMS_SERVICE not in options
     assert options[CONF_HIDE_HEADER] == "all"
+    tall = await _ws(client, type=f"{DOMAIN}/save", options={"phone_header": "tall"})
+    assert tall["result"]["options"]["phone_header"] == "tall"
+    assert (await _ws(client, type=f"{DOMAIN}/mine"))["result"]["phone_header"] == "tall"
     invalid = await _ws(client, type=f"{DOMAIN}/save", options={CONF_HIDE_HEADER: "sometimes"})
     assert not invalid["success"] and invalid["error"]["code"] == "invalid"
 
