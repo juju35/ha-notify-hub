@@ -42,7 +42,6 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_HOME, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Context, Event, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
@@ -670,12 +669,7 @@ class NotifyHub(HubFeatures):
         try:
             await self.hass.services.async_call(domain, service, payload, blocking=True)
         except Exception as err:  # noqa: BLE001 — one channel failing must not stop the others
-            if (
-                service.startswith("mobile_app_")
-                and isinstance(err, HomeAssistantError)
-                and not isinstance(err, ServiceValidationError)
-            ):
-                # The one error the mobile app's service raises: a phone without cloud push, not connected now.
+            if self.not_connected(service, err):
                 if channel not in self._offline:
                     _LOGGER.warning(
                         "Notify Hub: the phone of %s is not connected to Home Assistant and has no cloud push; "

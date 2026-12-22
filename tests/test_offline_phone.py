@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -9,8 +10,9 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.notify_hub.const import (
     CONF_PEOPLE,
@@ -158,3 +160,85 @@ async def test_another_error_still_fails(hass: HomeAssistant, sent, caplog) -> N
     await setup_hub(hass)
     assert (await send(hass, message="Window open", priority="alert"))["status"] == "failed"
     assert "could not send through notify.mobile_app_anne_phone" in caplog.text
+
+
+async def test_the_phones_notify_entity(hass: HomeAssistant, sent, freezer, caplog) -> None:
+    """The channel can be the phone's notify entity: the same error, by its translation key."""
+    app = MockConfigEntry(domain="mobile_app", data={"webhook_id": "abc", "app_data": {}})
+    app.add_to_hass(hass)
+    entity = er.async_get(hass).async_get_or_create(
+        "notify", "mobile_app", "x", suggested_object_id="poco", config_entry=app
+    )
+    channels: dict[str, Any] = {}
+    hass.data["mobile_app"] = {"push_channel": channels}
+    people(hass)
+    entry = await setup_hub(hass, **{CONF_PEOPLE: {"person.anne": [entity.entity_id]}})
+    hass.states.async_set(entity.entity_id, "unknown")
+    got: list[str] = []
+    key = "device_not_connected_for_local_push_notifications"
+
+    async def send_message(call: ServiceCall) -> None:
+        if not channels:
+            raise HomeAssistantError(translation_domain="mobile_app", translation_key=key)
+        got.append(call.data["message"])
+
+    hass.services.async_register("notify", "send_message", send_message)
+    assert (await send(hass, message="Window open", priority="alert"))["status"] == "offline"
+    assert (await send(hass, message="Leak!", priority="critical"))["status"] == "pending"
+    assert "Traceback" not in caplog.text
+    await tick(hass, freezer)
+    assert not got
+    channels["abc"] = object()
+    await tick(hass, freezer)
+    assert got == ["Window open", "Leak!"]
+    assert entry.runtime_data.journal[1]["status"] == "delivered"
+    # Another error of the entity (the cloud's rate limit) is still a failure.
+    key = "rate_limit_exceeded_sending_notification"
+    channels.clear()
+    assert (await send(hass, message="Door open", priority="alert"))["status"] == "failed"
+
+
+async def test_a_slow_phone_gets_it_once(hass: HomeAssistant, sent, phone) -> None:
+    people(hass)
+    entry = await setup_hub(hass)
+    await send(hass, message="Window open", priority="alert")
+    gate = asyncio.Event()
+    calls: list[str] = []
+
+    async def slow(call: ServiceCall) -> None:
+        calls.append(call.data["message"])
+        await gate.wait()
+
+    hass.services.async_register("notify", "mobile_app_anne_phone", slow)
+    hub = entry.runtime_data
+    first = asyncio.ensure_future(hub._release_offline(dt_util.utcnow()))
+    await asyncio.sleep(0.01)
+    assert await hub._release_offline(dt_util.utcnow()) is False
+    gate.set()
+    assert await first is True
+    assert calls == ["Window open"]
+
+
+async def test_acknowledged_during_the_send(hass: HomeAssistant, sent, freezer) -> None:
+    people(hass, ben="home")
+    entry = await setup_hub(hass)
+    connected = False
+    bens: list[str] = []
+
+    async def anne(call: ServiceCall) -> None:
+        if not connected:
+            raise HomeAssistantError("not connected")
+        if call.data["message"] == "Leak!":
+            await entry.runtime_data.async_acknowledge()
+
+    async def ben(call: ServiceCall) -> None:
+        if not connected:
+            raise HomeAssistantError("not connected")
+        bens.append(call.data["message"])
+
+    hass.services.async_register("notify", "mobile_app_anne_phone", anne)
+    hass.services.async_register("notify", "mobile_app_ben_phone", ben)
+    await send(hass, message="Leak!", priority="critical")
+    connected = True
+    await tick(hass, freezer)
+    assert "Leak!" not in bens
