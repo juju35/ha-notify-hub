@@ -11,7 +11,7 @@
 import { pickerDefine } from "./card-picker.js";
 import { NH_CARD_I18N } from "./i18n/nh-card-i18n.js";
 
-export var NOTIFY_HUB_CARD_VERSION = '1.4.0';
+export var NOTIFY_HUB_CARD_VERSION = '1.5.0';
 
 
 export var NH_DEFAULTS = { rows: 4, illustration_theme: 'auto', mine: false };
@@ -311,7 +311,7 @@ export class NotifyHubCard extends HTMLElement {
       ${letter(128, 16, -4, 1)}${letter(172, 22, 6, 2)}
       <rect class="post" x="232" y="44" width="6" height="36"/>
       <path class="box" d="M212 44v-12a14 14 0 0 1 14-14h20a14 14 0 0 1 14 14v12z"/>
-      <path class="door" d="M212 44v-12a14 14 0 0 1 28 0v12"/>
+      <path class="door" d="M212 44v-12a14 14 0 0 1 28 0v12"/><path d="M219 30h14" stroke="#22344b" stroke-width="3" stroke-linecap="round"/><rect x="221" y="35" width="10" height="5" rx="1" fill="#fff" opacity=".82"/><path d="M217 25q8 -9 17 -1M242 22h9" stroke="#fff" fill="none" opacity=".55" stroke-width="2"/>
       <rect class="pole" x="258" y="${alarm ? 6 : 26}" width="3" height="${alarm ? 34 : 14}"/><rect class="cloth${alarm ? ' up' : ''}" x="261" y="${alarm ? 6 : 26}" width="12" height="8"/>
       ${alarm ? '<g class="bell ring"><path class="bbody" d="M272 66v-10a8 8 0 0 1 16 0v10z"/><rect class="brim" x="270" y="65" width="20" height="3" rx="1.5"/></g><path class="wave" d="M293 50q4 5 0 10"/>' : ''}
       <path class="tuft" d="M150 80q4-7 8 0M196 80q3-6 6 0"/>
