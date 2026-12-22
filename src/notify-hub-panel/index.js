@@ -4,6 +4,7 @@ import "./i18n/nh-panel-i18n.js";
 import "./base.js";
 import "./folded-top-bar.js";
 import "./fold.js";
+import "./phone.js";
 import "./extras.js";
 import "./migrate.js";
 import "./panel.js";

@@ -370,6 +370,8 @@ Every option is in the visual editor.
 | Statistics | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-stats.png" alt="Statistics" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-stats-dark.png" alt="Statistics, dark" width="400"> |
 | My notifications | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-mine.png" alt="My notifications" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-mine-dark.png" alt="My notifications, dark" width="400"> |
 | Settings | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-settings.png" alt="Settings" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/panel-settings-dark.png" alt="Settings, dark" width="400"> |
+| On a phone | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/phone.png" alt="On a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/phone-dark.png" alt="On a phone, dark" width="260"> |
+| On a phone, tall header | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-notify-hub/main/screenshots/phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
 
 ## How it works
 

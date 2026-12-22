@@ -34,6 +34,7 @@ from .const import (
     CONF_ON_CALL_CALENDAR,
     CONF_PEOPLE,
     CONF_PERSON_QUIET,
+    CONF_PHONE_HEADER,
     CONF_PRESENCE,
     CONF_QUIET_ENABLED,
     CONF_QUIET_END,
@@ -53,6 +54,7 @@ from .const import (
     HIDE_HEADER_MODES,
     MAX_JOURNAL,
     OPTIONAL_PRIORITIES,
+    PHONE_HEADERS,
     PRIORITIES,
     PRIORITY_INFO,
     VERSION,
@@ -81,6 +83,7 @@ OPTION_SCHEMA = vol.Schema(
         vol.Optional(CONF_EXCLUDED_PEOPLE): [str],
         vol.Optional(CONF_PRESENCE): {str: vol.Any(None, str)},
         vol.Optional(CONF_HIDE_HEADER): vol.In(HIDE_HEADER_MODES),
+        vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
         vol.Optional(CONF_SOURCES): SOURCES_SCHEMA,
         vol.Optional(CONF_CAPTURE_PERSISTENT): bool,
         vol.Optional(CONF_CAPTURE_REPAIRS): bool,
@@ -401,7 +404,9 @@ def ws_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
     if hub is None:
         _not_loaded(connection, msg)
         return
-    connection.send_result(msg["id"], _mine(hub, _person_for(hub, connection, msg)))
+    # How the panel looks, for the users who can't read its options
+    look = {CONF_PHONE_HEADER: hub.entry.options.get(CONF_PHONE_HEADER, "normal")}
+    connection.send_result(msg["id"], {**_mine(hub, _person_for(hub, connection, msg)), **look})
 
 
 @websocket_api.websocket_command(

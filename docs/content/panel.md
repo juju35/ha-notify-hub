@@ -53,7 +53,7 @@ The last 7 or 30 days: how many notifications, how many critical ones and how fa
 
 ## Settings
 
-The escalation of the critical ones and the SMS service, how many days the journal is kept, **Hide the top bar**, the **Info test**, **Critical test** and **Send the digest now** buttons, and the **Migration assistant**.
+The escalation of the critical ones and the SMS service, how many days the journal is kept, **Hide the top bar**, **Header on phones: Tall** (118 px, with the scene under the title), the **Info test**, **Critical test** and **Send the digest now** buttons, and the **Migration assistant**.
 
 ### Migration assistant
 
