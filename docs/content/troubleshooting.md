@@ -64,4 +64,4 @@ It both posts a persistent notification and calls `notify.notify_hub`, with the 
 
 ## Something else
 
-Download the diagnostics (**Settings → Devices & services → Notify Hub → ⋮ → Download diagnostics**) and open an [issue](https://github.com/juju35/ha-notify-hub/issues) with it.
+Download the diagnostics (**Settings → Devices & services → Notify Hub → ⋮ → Download diagnostics**) and open an [issue](https://github.com/juju35/ha-notify-hub/issues) with it. It holds no text of your notifications, and numbers in place of the people and phones.

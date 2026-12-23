@@ -186,3 +186,22 @@ async def test_diagnostics_leave_the_texts_out(hass: HomeAssistant, sent) -> Non
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["journal"][0]["status"] == "delivered"
     assert "Secret code 1234" not in str(diagnostics) and "Door" not in str(diagnostics)
+
+
+async def test_diagnostics_name_nobody(hass: HomeAssistant, sent) -> None:
+    people(hass, anne="home", ben="home")
+    entry = await setup_hub(
+        hass,
+        **{CONF_PEOPLE: {"person.anne": [ANNE]}},
+        sms_service="notify.sms_anne",
+        excluded_people=["person.ben"],
+        sources={"door": {"name": "Anne's door", "people": ["person.anne"]}},
+    )
+    await send(hass, message="Open", priority="alert", source="Door")
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    text = str(diagnostics).lower()
+    assert not [name for name in ("person.anne", "person.ben", "_anne", "anne's") if name in text]
+    alias = next(iter(diagnostics["options"]["people"]))
+    assert diagnostics["options"]["sources"]["door"]["people"] == [alias]
+    assert alias in [person["entity_id"] for person in diagnostics["people"]]
+    assert diagnostics["journal"][0]["people"] == [alias]
