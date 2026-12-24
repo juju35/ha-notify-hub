@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.7.1 - 2026-12-24
 
 ### Fixes
 - The diagnostics name nobody: the people, phones, calendars and sources are numbered or hidden.
