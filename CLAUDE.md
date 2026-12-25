@@ -66,7 +66,7 @@ carries the new version, updated together in one commit:
   link; the public description must not mention the author's city.
 
 ## User guide (`docs/`) — keep it up to date in the same PR
-`docs/content/*.md` is the user guide served by GitHub Pages at https://juju35.github.io/ha-notify-hub/, linked from the
+`docs/content/*.md` is the user guide, read on the showcase site at https://juju35.github.io/homeassistant-projects/projects/ha-notify-hub/manual/, linked from the
 top of the README. The README is the full reference; the guide is the short path for a new user.
 - **Every PR that changes what a user sees or does updates the guide too**, in the same PR: a priority rule, default,
   action, field, panel tab or setting, source option, capture option, card option, sensor or install step. Check each
