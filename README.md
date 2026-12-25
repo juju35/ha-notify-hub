@@ -338,6 +338,8 @@ One device, **Notify Hub**, with the `notify.notify_hub` entity, the **Away mode
 type: custom:notify-hub-card
 ```
 
+The round button at the top right of the header opens the panel: the **Journal**, or **My notifications** with `mine: true` and for the users who are not administrators.
+
 Every option is in the visual editor.
 
 | Option | Default | Description |

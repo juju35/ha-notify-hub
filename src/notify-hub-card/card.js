@@ -34,6 +34,7 @@ export var NH_TONES = {
   unsubscribed: 'idle',
 };
 export var NH_ICONS = {
+  open: 'M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z',
   bell: 'M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21',
   ok: 'M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z',
   bad: 'M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z',
@@ -71,6 +72,15 @@ export var nhFind = (hass) => {
   if (nhFound && states[nhFound]?.attributes?.notify_hub) return nhFound;
   nhFound = Object.keys(states).find((id) => id.startsWith('sensor.') && states[id]?.attributes?.notify_hub) || '';
   return nhFound;
+};
+
+// The round button of the header that opens the panel: on My notifications for the user's own card and for a user who is
+// not an administrator (their only tab), else on the Journal. Nothing without the panel: Home Assistant leaves out of
+// `hass.panels` the ones the user cannot open.
+export var nhOpenPanel = (hass, config, t) => {
+  if (!hass?.panels?.['notify-hub']) return '';
+  var tab = config?.mine || hass.user?.is_admin === false ? 'mine' : 'journal';
+  return `<a class="open-panel" href="/notify-hub?tab=${tab}" title="${nhEsc(t.open_panel)}" aria-label="${nhEsc(t.open_panel)}">${nhIcon('open')}</a>`;
 };
 
 // In-place patching of the card's DOM (same approach as ha-flight-board-card): kept nodes keep their size, their
@@ -298,6 +308,7 @@ export class NotifyHubCard extends HTMLElement {
             <span class="ico">${nhIcon('bell')}</span>
             <span class="htxt"><span class="trow"><span class="title">${nhEsc(title)}</span>${pill ? `<span class="pill">${nhEsc(pill)}</span>` : ''}</span>${subtitle ? `<span class="subtitle">${nhEsc(subtitle)}</span>` : ''}</span>
           </div>
+          ${nhOpenPanel(this._hass, this._config, t)}
         </div>
         <div class="body">${body}</div>`,
     );
@@ -339,6 +350,15 @@ ${NHS_CSS}
       @container (max-width: 380px) { .scene-box { --fade: linear-gradient(90deg, rgba(0,0,0,.12) 58%, #000 84%); } .htxt { max-width: none; } }
       @container (min-width: 640px) { .scene { left: calc(100% - 860px); } }
       .head { position: absolute; left: 16px; right: 16px; top: 16px; display: flex; align-items: flex-start; gap: 12px; }
+      .open-panel { position: absolute; z-index: 2; top: 5px; right: 5px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+                    color: #33506b; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
+                    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+      .open-panel:hover { background: rgba(255,255,255,.75); }
+      .open-panel:focus-visible { outline: 2px solid var(--nh-accent); outline-offset: 1px; }
+      .open-panel svg { width: 16px; height: 16px; fill: currentColor; }
+      .night .open-panel { color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+      .night .open-panel:hover { background: rgba(255,255,255,.22); }
+      @container (max-width: 380px) { .banner:has(> .open-panel) .head { right: 36px; } }
       .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
              background: color-mix(in srgb, var(--c) 18%, #fff); color: var(--c); }
       .night .ico { background: color-mix(in srgb, var(--c) 30%, #1c2a48); }
