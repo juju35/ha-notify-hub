@@ -18,6 +18,8 @@ type: custom:notify-hub-card
 
 ![Notify Hub card](shot:card|400)
 
+The round button at the top right opens the panel: the **Journal** for an administrator, **My notifications** for everyone else.
+
 When a critical notification waits, the card shows it with its **Acknowledge** and **Later** buttons:
 
 ![Card with a critical notification](shot:card-alert|400)

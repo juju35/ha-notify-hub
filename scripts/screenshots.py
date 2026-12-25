@@ -326,7 +326,13 @@ def hass(theme, state=None):
             "attributes": {"notify_hub": True, **state},
             "last_updated": NOW,
         }
-    return {"states": states, "themes": {"darkMode": theme == "dark"}, "locale": {"language": "en"}, "language": "en"}
+    return {
+        "states": states,
+        "panels": {"notify-hub": {}},
+        "themes": {"darkMode": theme == "dark"},
+        "locale": {"language": "en"},
+        "language": "en",
+    }
 
 
 def save(src: Path, dest: Path):

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Card**: a round button at the top right of the header opens the panel: the Journal, or My notifications with `mine: true` and for the users who are not administrators.
+
 ## 1.7.1 - 2026-12-24
 
 ### Fixes
