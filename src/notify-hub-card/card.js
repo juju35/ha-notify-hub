@@ -145,11 +145,13 @@ export class NotifyHubCard extends HTMLElement {
     var st = id ? hass.states[id] : undefined;
     // Only the hub's sensor, the theme and the language matter: any other entity changing leaves the card untouched.
     // The sensor object is compared first (Home Assistant keeps it when it does not change), then its content.
-    if (st === this._st && hass.themes?.darkMode === this._dark && hass.locale?.language === this._lang) return;
+    var panel = !!hass.panels?.['notify-hub'];
+    if (st === this._st && panel === this._panel && hass.themes?.darkMode === this._dark && hass.locale?.language === this._lang) return;
     this._st = st;
+    this._panel = panel;
     this._dark = hass.themes?.darkMode;
     this._lang = hass.locale?.language;
-    var sig = JSON.stringify([st?.state, st?.attributes, this._dark, this._lang, this._config]);
+    var sig = JSON.stringify([st?.state, st?.attributes, this._dark, this._lang, panel, this._config]);
     if (sig === this._sig) return;
     this._sig = sig;
     if (this._config?.mine) this._loadMine();
