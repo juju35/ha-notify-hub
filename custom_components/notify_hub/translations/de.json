@@ -79,12 +79,14 @@
           "tts_restore": "Lautstärke zurücksetzen",
           "speakers": "Lautsprecher",
           "escalation_steps": "Eskalationsstufen",
+          "escalation_policies": "Eskalationsrichtlinien",
           "on_call_calendar": "Bereitschaftskalender"
         },
         "data_description": {
           "burst_count": "Ab dieser Anzahl Benachrichtigungen einer Quelle im Fenster werden die nächsten als eine Zusammenfassung gesendet (0: aus).",
           "speakers": "Eine Liste aus speaker (media_player.… oder assist_satellite.…) mit optionaler presence-Entität (Sensor des Raums): sagt an, wenn der Raum belegt ist, oder ohne presence, wenn jemand zu Hause ist.",
           "escalation_steps": "Eine Liste von Stufen statt der Eskalation im Schritt Regeln: after (Minuten seit der vorigen Stufe), people, channels (Notify-Dienste), on_call (die im Bereitschaftskalender genannte Person).",
+          "escalation_policies": "Benannte Eskalationen, jede mit eigener Stufenliste (gleiche Felder wie oben). Beim Senden mit policy auswählen; ohne sie gelten die Stufen oben.",
           "on_call_calendar": "Der Titel des laufenden Termins nennt die Person in Bereitschaft.",
           "tts_volume": "Die Lautstärke der Mediaplayer für eine Ansage (leer: ihre eigene).",
           "tts_restore": "Nach der Ansage kehrt jeder Player zu seiner Lautstärke zurück."
@@ -95,7 +97,8 @@
       "invalid_sources": "Ungültige Regel: Felder, Priorität, Symbol (mdi:…) und Farbe (#rrggbb) prüfen.",
       "invalid_capture_rules": "Ungültige Erfassungsregel: prüfen Sie kind, action, delay_minutes und topic.",
       "invalid_speakers": "Ungültige Lautsprecher: jeder Eintrag braucht einen speaker (media_player.… oder assist_satellite.…).",
-      "invalid_steps": "Ungültige Eskalationsstufen: jede Stufe braucht after (Minuten)."
+      "invalid_steps": "Ungültige Eskalationsstufen: jede Stufe braucht after (Minuten).",
+      "invalid_policies": "Ungültige Eskalationsrichtlinien: jede braucht einen Namen und mindestens eine Stufe mit after (Minuten)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Tag",
           "description": "Eine neue Benachrichtigung mit demselben Tag ersetzt die vorige."
+        },
+        "policy": {
+          "name": "Eskalationsrichtlinie",
+          "description": "Benannte Eskalation, solange niemand quittiert, für eine kritische Benachrichtigung (Standard: die übliche Eskalation)."
         },
         "resolve_when": {
           "name": "Auflösen wenn",

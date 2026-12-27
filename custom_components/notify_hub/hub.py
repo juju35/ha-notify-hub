@@ -474,13 +474,14 @@ class NotifyHub(HubFeatures):
         speak: bool | None = None,
         translations: dict[str, dict[str, str]] | None = None,
         summary: bool = False,
+        policy: Any = None,
     ) -> dict[str, Any]:
         """Handle one notification; its journal entry (with its `status`) is returned.
 
         The source is resolved from `source` (else the caller found from `context`), unless `found` gives it already
         (a captured notification); its rule may force the priority and the people. `journal_only` (a capture rule):
         kept in the journal and sent to nobody, like a muted source. The extras (buttons, image, tag, resolve_when,
-        voice, translations): see features.py; `summary` marks a burst's summary (never counted in a burst)."""
+        voice, translations, policy): see features.py; `summary` marks a burst's summary (never counted in a burst)."""
         now = dt_util.utcnow()
         src = found or resolve(self.hass, source, context)
         rule = self.source_rule(src["key"])
@@ -532,6 +533,7 @@ class NotifyHub(HubFeatures):
             speak=speak,
             translations=translations,
             summary=summary,
+            policy=policy,
         )
         if image or camera:
             entry["image"] = await self.async_image(entry["id"], image, camera)
@@ -591,12 +593,16 @@ class NotifyHub(HubFeatures):
 
     async def _send_critical(self, entry: dict[str, Any], people: list[str] | None) -> None:
         targets = self._targets(people, present_only=False)
-        await self._deliver(entry, targets, critical=True)
+        # In the journal before it goes out: the first person reached can acknowledge it while the others are sent to.
+        entry["status"] = STATUS_PENDING
+        self.journal.insert(0, entry)
+        status = await self.send_pending(entry, targets)
         # Nobody reached because the phones are not connected: the escalation (the SMS) matters all the more.
-        if entry["status"] in (STATUS_DELIVERED, STATUS_OFFLINE):
-            entry["status"] = STATUS_PENDING
+        if status in (STATUS_DELIVERED, STATUS_OFFLINE):
             entry["stage"] = 0
-            entry["next"] = (dt_util.utcnow() + timedelta(minutes=self.first_escalation())).isoformat()
+            entry["next"] = (dt_util.utcnow() + timedelta(minutes=self.first_escalation(entry))).isoformat()
+        elif status:
+            entry["status"] = status
 
     async def _deliver(
         self, entry: dict[str, Any], targets: list[dict[str, Any]], *, critical: bool = False, chosen: bool = False
@@ -746,7 +752,8 @@ class NotifyHub(HubFeatures):
         return data
 
     def _record(self, entry: dict[str, Any]) -> None:
-        self.journal.insert(0, entry)
+        if not any(e is entry for e in self.journal):  # a critical one is there already
+            self.journal.insert(0, entry)
         self.forget_images(self.journal[MAX_JOURNAL:])
         del self.journal[MAX_JOURNAL:]
         self.hass.bus.async_fire(EVENT_SENT, {k: v for k, v in entry.items() if k != "data"})
@@ -904,25 +911,51 @@ class NotifyHub(HubFeatures):
         }
 
     async def _escalate(self, now: datetime) -> bool:
-        if self.escalation_steps():
-            return await self.escalate_steps(now)
-        changed = False
-        first, second = self.escalation
-        for entry in self.due_pending(now):
-            stage = int(entry.get("stage", 0)) + 1
-            entry["stage"] = stage
-            changed = True
-            if stage == 1:
-                await self._deliver(entry, self._targets(None, present_only=False), critical=True)
-                entry["status"] = STATUS_PENDING
-                entry["next"] = (now + timedelta(minutes=max(second - first, 0))).isoformat()
+        due = self.due_pending(now)
+        for entry in due:
+            # Acknowledged, snoozed or resolved while the previous one was sent.
+            if entry["status"] != STATUS_PENDING:
+                continue
+            if steps := self.escalation_steps(entry):
+                await self.escalate_step(entry, steps, now)
             else:
-                entry.pop("next", None)
-                if self.sms_service:
-                    await self._call(self.sms_service, {**entry, "data": {}}, critical=False)
-                    entry["sms"] = True
-            self.fire("escalated", entry, stage=stage)
-        return changed
+                await self._escalate_twice(entry, now)
+        return bool(due)
+
+    async def send_pending(
+        self, entry: dict[str, Any], targets: list[dict[str, Any]], *, chosen: bool = False
+    ) -> str | None:
+        """Send a pending critical notification, or send it again: the delivery's status, None when it was
+        acknowledged, snoozed or resolved meanwhile (it stays so, and leaves the phones it just reached)."""
+        sent = dict(entry)
+        await self._deliver(sent, targets, critical=True, chosen=chosen)
+        for key in ("people", "people_ids", "offline", "spoken"):
+            if key in sent:
+                entry[key] = sent[key]
+            else:
+                entry.pop(key, None)
+        if entry["status"] == STATUS_PENDING:
+            return sent["status"]
+        # Replaced by a newer one with its tag: that one stays on the phones.
+        if not entry.get("replaced_by"):
+            await self._clear(entry)
+        return None
+
+    async def _escalate_twice(self, entry: dict[str, Any], now: datetime) -> None:
+        """Without steps: again to everyone, then the SMS service."""
+        first, second = self.escalation
+        stage = int(entry.get("stage", 0)) + 1
+        entry["stage"] = stage
+        if stage == 1:
+            if await self.send_pending(entry, self._targets(None, present_only=False)) is None:
+                return
+            entry["next"] = (now + timedelta(minutes=max(second - first, 0))).isoformat()
+        else:
+            entry.pop("next", None)
+            if self.sms_service:
+                await self._call(self.sms_service, {**entry, "data": {}}, critical=False)
+                entry["sms"] = True
+        self.fire("escalated", entry, stage=stage)
 
     def _prune(self, now: datetime) -> bool:
         days = float(self.options.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS))

@@ -590,7 +590,7 @@ export class NotifyHubPanel extends HTMLElement {
           .map((e) => {
             var tone = NHP_TONES[e.status] || 'ok';
             var status = { pending: t.f_pending, grouped: t.f_grouped, held: t.f_held, duplicate: t.f_duplicate, nobody: t.st_nobody, failed: t.st_failed, offline: t.st_offline, muted: t.st_muted, unsubscribed: t.st_unsubscribed, snoozed: t.f_snoozed, resolved: t.f_resolved, burst: t.st_burst }[e.status];
-            var extra = nhxRowSub(e, t, when);
+            var extra = nhxRowSub(this, d, e, t, when);
             var look = looks[e.source_key] || { name: e.source, domain: e.domain };
             var source = e.source_key
               ? `<button type="button" class="cell srcbtn" data-act="source" data-key="${nhpEsc(e.source_key)}" title="${nhpEsc(e.origin || e.source)}">${nhpAvatar(look, dark, 'av sm')}<span>${nhpEsc(e.source)}</span></button>`
@@ -614,7 +614,9 @@ export class NotifyHubPanel extends HTMLElement {
   _routing(d, t) {
     var people = d.people || [];
     var opts = this._options();
-    var esc = opts.escalation_minutes || [5, 10];
+    var [first, second] = opts.escalation_minutes || [5, 10];
+    // The SMS delay counts from the first alert: shown from the step before.
+    var later = Math.max(second - first, 0);
     // The people never notified come last, folded to their name.
     var ordered = [...people.filter((p) => !p.excluded), ...people.filter((p) => p.excluded)];
     var cards = ordered.length
@@ -655,8 +657,8 @@ export class NotifyHubPanel extends HTMLElement {
     return `<div class="cols"><section class="col"><h2>${nhpEsc(t.people)}</h2>${cards}</section>
       <section class="col"><h2>${nhpEsc(t.escalation)}</h2><div class="card">${
         nhxEscalation(this, d, t, opts) ||
-        `<p class="text">${nhpEsc(nhpFill(t.escalation_text, { a: esc[0], b: esc[1] }))}</p>
-      <div class="chips"><span class="chip static">${nhpEsc(t.p_alert.split(' (')[0])}</span><span class="muted">→ ${esc[0]} ${nhpEsc(t.minutes)} →</span><span class="chip static">${nhpEsc(t.f_all)}</span><span class="muted">→ ${esc[1]} ${nhpEsc(t.minutes)} →</span><span class="chip static">${nhpEsc(opts.sms_service ? this._channel(opts.sms_service) : t.sms_none)}</span></div>`
+        `<p class="text">${nhpEsc(nhpFill(t.escalation_text, { a: first, b: later }))}</p>
+      <div class="chips"><span class="chip static">${nhpEsc(t.p_alert.split(' (')[0])}</span><span class="muted">→ ${nhpEsc(first)} ${nhpEsc(t.minutes)} →</span><span class="chip static">${nhpEsc(t.policy_all)}</span><span class="muted">→ ${nhpEsc(later)} ${nhpEsc(t.minutes)} →</span><span class="chip static">${nhpEsc(opts.sms_service ? this._channel(opts.sms_service) : t.sms_none)}</span></div>`
       }
       <div class="actions"><button type="button" class="btn danger" data-act="test" data-priority="critical">${nhpEsc(t.test_critical)}</button></div></div>
       <h2>${nhpEsc(t.voice)}</h2>${nhxVoice(this, d, t, opts)}</section></div>`;
@@ -822,6 +824,12 @@ export class NotifyHubPanel extends HTMLElement {
     } catch (_err) {
       return iso;
     }
+  }
+
+  // The time alone when it is today, with the day otherwise.
+  _at(iso) {
+    var date = new Date(iso);
+    return date.toDateString() === new Date().toDateString() ? date.toLocaleTimeString(this._hass.locale?.language || 'en', { hour: '2-digit', minute: '2-digit' }) : this._when(iso);
   }
 
   _switch(key, label, on, help) {

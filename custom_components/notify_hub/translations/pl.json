@@ -79,12 +79,14 @@
           "tts_restore": "Przywróć głośność",
           "speakers": "Głośniki",
           "escalation_steps": "Etapy eskalacji",
+          "escalation_policies": "Zasady eskalacji",
           "on_call_calendar": "Kalendarz dyżurów"
         },
         "data_description": {
           "burst_count": "Powyżej tylu powiadomień z jednego źródła w oknie kolejne idą jako jedno podsumowanie (0: wyłączone).",
           "speakers": "Lista speaker (media_player.… lub assist_satellite.…) z opcjonalną encją presence (czujnik pokoju): ogłasza, gdy pokój jest zajęty, a bez presence, gdy ktoś jest w domu.",
           "escalation_steps": "Lista etapów zastępująca eskalację z kroku Reguły: after (minuty od poprzedniego etapu), people, channels (usługi notify), on_call (osoba wskazana w kalendarzu dyżurów).",
+          "escalation_policies": "Nazwane eskalacje, każda z własną listą etapów (te same pola co wyżej). Wybierz jedną przez policy przy wysyłaniu; bez tego obowiązują etapy powyżej.",
           "on_call_calendar": "Tytuł bieżącego wydarzenia wskazuje osobę na dyżurze.",
           "tts_volume": "Głośność odtwarzaczy na czas komunikatu (puste: ich własna).",
           "tts_restore": "Po komunikacie każdy odtwarzacz wraca do swojej głośności."
@@ -95,7 +97,8 @@
       "invalid_sources": "Nieprawidłowa reguła: sprawdź pola, priorytet, ikonę (mdi:…) i kolor (#rrggbb).",
       "invalid_capture_rules": "Nieprawidłowa reguła przechwytywania: sprawdź kind, action, delay_minutes i topic.",
       "invalid_speakers": "Nieprawidłowe głośniki: każdy element wymaga speaker (media_player.… lub assist_satellite.…).",
-      "invalid_steps": "Nieprawidłowe etapy eskalacji: każdy etap wymaga after (minuty)."
+      "invalid_steps": "Nieprawidłowe etapy eskalacji: każdy etap wymaga after (minuty).",
+      "invalid_policies": "Nieprawidłowe zasady eskalacji: każda wymaga nazwy i co najmniej jednego etapu z after (minuty)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Znacznik",
           "description": "Nowe powiadomienie z tym samym znacznikiem zastępuje poprzednie."
+        },
+        "policy": {
+          "name": "Zasada eskalacji",
+          "description": "Nazwana eskalacja stosowana, dopóki nikt nie potwierdzi, dla powiadomienia krytycznego (domyślnie: zwykła eskalacja)."
         },
         "resolve_when": {
           "name": "Rozwiąż, gdy",

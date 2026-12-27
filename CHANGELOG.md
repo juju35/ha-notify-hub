@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0 - 2026-12-27
+
+### Features
+- **Named escalation policies**: `escalation_policies` (Configure → Extras, as YAML) defines escalations by name, each with its own steps, and `policy` in `notify_hub.send` (or in the `data` of `notify.notify_hub`) picks one for a critical notification — a server problem wakes one person, a water leak everyone. Without `policy`, nothing changes; an unknown name uses the default escalation and leaves a warning in the log (#61).
+- The panel shows a line per policy (Routing tab), and in the journal the policy a notification follows with its next step.
+- On a phone, the journal's buttons go under the text, which gets the whole width.
+
+### Fixes
+- A critical notification acknowledged, snoozed or resolved while the hub is still sending it (the first alert included) or another one stays so: it no longer comes back on the phones as *To acknowledge*, nor escalates.
+- The Routing tab, the README and the user guide give the right delay of the SMS: it counts from the first alert, so 5 min after the second one by default, not 10.
+
 ## 1.8.0 - 2026-12-25
 
 ### Features

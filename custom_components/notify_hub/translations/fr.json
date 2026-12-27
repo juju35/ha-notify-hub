@@ -79,12 +79,14 @@
           "tts_restore": "Remettre le volume",
           "speakers": "Haut-parleurs",
           "escalation_steps": "Étapes d'escalade",
+          "escalation_policies": "Politiques d'escalade",
           "on_call_calendar": "Calendrier d'astreinte"
         },
         "data_description": {
           "burst_count": "Au-delà de ce nombre de notifications d'une même source dans la fenêtre, les suivantes partent en un seul résumé (0 : désactivé).",
           "speakers": "Une liste de speaker (media_player.… ou assist_satellite.…) avec une entité presence facultative (le capteur de la pièce) : il annonce quand sa pièce est occupée, ou, sans presence, quand quelqu'un est à la maison.",
           "escalation_steps": "Une liste d'étapes qui remplace l'escalade de l'étape Règles : after (minutes depuis l'étape précédente), people, channels (services notify), on_call (la personne nommée par le calendrier d'astreinte).",
+          "escalation_policies": "Des escalades nommées, chacune avec sa liste d'étapes (mêmes champs que ci-dessus). Choisissez-en une avec policy à l'envoi ; sans elle, les étapes ci-dessus s'appliquent.",
           "on_call_calendar": "Le titre de son événement en cours nomme la personne d'astreinte.",
           "tts_volume": "Le volume réglé sur les lecteurs pour une annonce (vide : le leur).",
           "tts_restore": "Après l’annonce, chaque lecteur revient à son volume."
@@ -95,7 +97,8 @@
       "invalid_sources": "Règle invalide : vérifiez les champs, la priorité, l’icône (mdi:…) et la couleur (#rrggbb).",
       "invalid_capture_rules": "Règle de capture invalide : vérifiez kind, action, delay_minutes et topic.",
       "invalid_speakers": "Haut-parleurs invalides : chaque élément doit avoir un speaker (media_player.… ou assist_satellite.…).",
-      "invalid_steps": "Étapes d'escalade invalides : chaque étape doit avoir after (minutes)."
+      "invalid_steps": "Étapes d'escalade invalides : chaque étape doit avoir after (minutes).",
+      "invalid_policies": "Politiques d'escalade invalides : chacune doit avoir un nom et au moins une étape avec after (minutes)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Tag",
           "description": "Une nouvelle notification avec le même tag remplace la précédente."
+        },
+        "policy": {
+          "name": "Politique d'escalade",
+          "description": "Escalade nommée suivie tant que personne n'acquitte, pour une notification critique (par défaut : l'escalade habituelle)."
         },
         "resolve_when": {
           "name": "Résoudre quand",

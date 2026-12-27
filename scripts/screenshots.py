@@ -92,7 +92,8 @@ RECENT = [
     _entry(5, 48, "Dishwasher", "Program finished", "delivered", source="Kitchen"),
     _entry(6, 95, "Battery low", "Hall motion sensor at 8 %", "grouped", "digest", "Batteries"),
 ]
-ALARM = [_entry(0, 1, "Water leak", "Leak detected under the kitchen sink", "pending", "critical", "Safety")]
+ALARM = [_entry(0, 1, "Water leak", "Leak detected under the kitchen sink", "pending", "critical", "Safety", stage=0,
+                policy="household", next=_at(-1))]  # fmt: skip
 
 
 def _source(name, count, minutes, rule=None, origins=()):
@@ -234,6 +235,10 @@ PANEL_STATE = {
             {"after": 5, "on_call": True},
             {"after": 10, "channels": ["notify.sms_gateway"]},
         ],
+        "escalation_policies": {
+            "household": [{"after": 2}, {"after": 5, "channels": ["notify.sms_gateway"]}],
+            "server": [{"after": 5, "people": ["person.alex"]}, {"after": 15, "people": ["person.sam"]}],
+        },
         "on_call_calendar": "calendar.on_call",
     },
     "on_call": "Alex",

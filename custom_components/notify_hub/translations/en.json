@@ -79,12 +79,14 @@
           "tts_restore": "Put the volume back",
           "speakers": "Speakers",
           "escalation_steps": "Escalation steps",
+          "escalation_policies": "Escalation policies",
           "on_call_calendar": "On-call calendar"
         },
         "data_description": {
           "burst_count": "Past this many notifications of one source within the window, the next ones are sent as one summary (0: off).",
           "speakers": "A list of speaker (media_player.… or assist_satellite.…) with an optional presence entity (the room's sensor): it announces when its room is occupied, or, without presence, when someone is home.",
           "escalation_steps": "A list of steps replacing the escalation of the Rules step: after (minutes since the previous step), people, channels (notify services), on_call (the person named by the on-call calendar).",
+          "escalation_policies": "Named escalations, each with its own list of steps (same fields as above). Pick one with policy when sending; without it, the steps above apply.",
           "on_call_calendar": "The title of its current event names the person on call.",
           "tts_volume": "The volume media players are set to for an announcement (empty: their own).",
           "tts_restore": "After the announcement, each player goes back to its own volume."
@@ -95,7 +97,8 @@
       "invalid_sources": "Invalid rule: check the fields, the priority, the icon (mdi:…) and the color (#rrggbb).",
       "invalid_capture_rules": "Invalid capture rule: check kind, action, delay_minutes and topic.",
       "invalid_speakers": "Invalid speakers: each item needs a speaker (media_player.… or assist_satellite.…).",
-      "invalid_steps": "Invalid escalation steps: each step needs after (minutes)."
+      "invalid_steps": "Invalid escalation steps: each step needs after (minutes).",
+      "invalid_policies": "Invalid escalation policies: each one needs a name and at least one step with after (minutes)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Tag",
           "description": "A new notification with the same tag replaces the previous one."
+        },
+        "policy": {
+          "name": "Escalation policy",
+          "description": "Named escalation followed while nobody acknowledges, for a critical notification (default: the usual escalation)."
         },
         "resolve_when": {
           "name": "Resolve when",

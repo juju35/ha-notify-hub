@@ -79,12 +79,14 @@
           "tts_restore": "Vrni glasnost",
           "speakers": "Zvočniki",
           "escalation_steps": "Koraki stopnjevanja",
+          "escalation_policies": "Pravilniki stopnjevanja",
           "on_call_calendar": "Koledar dežurstev"
         },
         "data_description": {
           "burst_count": "Nad tem številom obvestil enega vira v oknu gredo naslednja kot en povzetek (0: izklopljeno).",
           "speakers": "Seznam speaker (media_player.… ali assist_satellite.…) z neobvezno entiteto presence (senzor sobe): napove, ko je soba zasedena, brez presence pa, ko je kdo doma.",
           "escalation_steps": "Seznam korakov namesto stopnjevanja iz koraka Pravila: after (minute od prejšnjega koraka), people, channels (storitve notify), on_call (oseba iz koledarja dežurstev).",
+          "escalation_policies": "Poimenovana stopnjevanja, vsako s svojim seznamom korakov (ista polja kot zgoraj). Pri pošiljanju izberite enega s policy; brez njega veljajo zgornji koraki.",
           "on_call_calendar": "Naslov trenutnega dogodka navede dežurno osebo.",
           "tts_volume": "Glasnost predvajalnikov za obvestilo (prazno: njihova).",
           "tts_restore": "Po obvestilu se vsak predvajalnik vrne na svojo glasnost."
@@ -95,7 +97,8 @@
       "invalid_sources": "Neveljavno pravilo: preverite polja, prednost, ikono (mdi:…) in barvo (#rrggbb).",
       "invalid_capture_rules": "Neveljavno pravilo zajemanja: preverite kind, action, delay_minutes in topic.",
       "invalid_speakers": "Neveljavni zvočniki: vsak element potrebuje speaker (media_player.… ali assist_satellite.…).",
-      "invalid_steps": "Neveljavni koraki stopnjevanja: vsak korak potrebuje after (minute)."
+      "invalid_steps": "Neveljavni koraki stopnjevanja: vsak korak potrebuje after (minute).",
+      "invalid_policies": "Neveljavni pravilniki stopnjevanja: vsak potrebuje ime in vsaj en korak z after (minute)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Oznaka",
           "description": "Novo obvestilo z enako oznako zamenja prejšnje."
+        },
+        "policy": {
+          "name": "Pravilnik stopnjevanja",
+          "description": "Poimenovano stopnjevanje, ki velja, dokler nihče ne potrdi, za kritično obvestilo (privzeto: običajno stopnjevanje)."
         },
         "resolve_when": {
           "name": "Razreši, ko",

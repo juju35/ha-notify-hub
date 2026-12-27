@@ -79,12 +79,14 @@
           "tts_restore": "Hangerő visszaállítása",
           "speakers": "Hangszórók",
           "escalation_steps": "Eszkalációs lépések",
+          "escalation_policies": "Eszkalációs szabályzatok",
           "on_call_calendar": "Ügyeleti naptár"
         },
         "data_description": {
           "burst_count": "Egy forrás ennyi értesítése felett az ablakon belül a következők egyetlen összefoglalóként mennek ki (0: ki).",
           "speakers": "speaker (media_player.… vagy assist_satellite.…) elemek listája opcionális presence entitással (a szoba érzékelője): bemond, ha a szoba foglalt, presence nélkül pedig, ha valaki otthon van.",
           "escalation_steps": "Lépések listája a Szabályok lépés eszkalációja helyett: after (percek az előző lépés óta), people, channels (notify szolgáltatások), on_call (az ügyeleti naptárban megnevezett személy).",
+          "escalation_policies": "Elnevezett eszkalációk, mindegyik saját lépéslistával (a fentivel azonos mezők). Küldéskor a policy mezővel választható; nélküle a fenti lépések érvényesek.",
           "on_call_calendar": "Az aktuális esemény címe megnevezi az ügyeletest.",
           "tts_volume": "A médialejátszók hangereje egy bejelentéshez (üres: a sajátjuk).",
           "tts_restore": "A bejelentés után minden lejátszó visszatér a saját hangerejére."
@@ -95,7 +97,8 @@
       "invalid_sources": "Érvénytelen szabály: ellenőrizze a mezőket, a prioritást, az ikont (mdi:…) és a színt (#rrggbb).",
       "invalid_capture_rules": "Érvénytelen rögzítési szabály: ellenőrizze a kind, action, delay_minutes és topic mezőket.",
       "invalid_speakers": "Érvénytelen hangszórók: minden elemhez kell egy speaker (media_player.… vagy assist_satellite.…).",
-      "invalid_steps": "Érvénytelen eszkalációs lépések: minden lépéshez kell after (perc)."
+      "invalid_steps": "Érvénytelen eszkalációs lépések: minden lépéshez kell after (perc).",
+      "invalid_policies": "Érvénytelen eszkalációs szabályzatok: mindegyikhez kell egy név és legalább egy lépés after értékkel (perc)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Címke",
           "description": "Az azonos címkéjű új értesítés lecseréli az előzőt."
+        },
+        "policy": {
+          "name": "Eszkalációs szabályzat",
+          "description": "Elnevezett eszkaláció, amíg senki sem nyugtáz, kritikus értesítéshez (alapértelmezés: a szokásos eszkaláció)."
         },
         "resolve_when": {
           "name": "Megoldva, ha",

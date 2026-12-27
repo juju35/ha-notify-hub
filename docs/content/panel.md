@@ -28,7 +28,7 @@ Every notification of the last days: its message, source, people, time and statu
 
 Each person with their phones (found automatically, or set by hand), their presence and what they turned off. Their **Channels** editor also sets their **language**, a **do not disturb** entity and **their own quiet hours**. Tick **Only when named** for someone who only wants messages addressed to them (general deliveries, including critical broadcasts, stay silent unless they are named in `people` or a source rule). Tick **Do not notify this person** for an account that should never receive anything.
 
-The right column shows the escalation (its steps and who is on call, when set) and the **voice announcements**: the speakers (green when their room is occupied now), the voice engine and the priorities said aloud.
+The right column shows the escalation (its steps and who is on call, when set, with a line for each named policy) and the **voice announcements**: the speakers (green when their room is occupied now), the voice engine and the priorities said aloud.
 
 ![Routing](shot:panel-routing|700)
 

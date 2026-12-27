@@ -5,6 +5,7 @@
   file that fails to load is fetched again.
 - test/charter.test.mjs: no filled button in the card and the panel (ha-* charter).
 - test/scenes.test.mjs: the header's scenes, one per tab, and what they show of the state.
+- test/policies.test.mjs: the escalation policies in the Routing tab and the journal.
 """
 
 import shutil
@@ -20,7 +21,14 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_frontend_node_tests() -> None:
     """Run the frontend's Node tests."""
     run = subprocess.run(
-        ["node", "--test", "test/i18n-race.test.mjs", "test/charter.test.mjs", "test/scenes.test.mjs"],
+        [
+            "node",
+            "--test",
+            "test/i18n-race.test.mjs",
+            "test/charter.test.mjs",
+            "test/scenes.test.mjs",
+            "test/policies.test.mjs",
+        ],
         cwd=ROOT,
         capture_output=True,
         text=True,

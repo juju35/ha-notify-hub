@@ -38,6 +38,7 @@ from .const import (
     CONF_DEDUP_MINUTES,
     CONF_DIGEST_TIMES,
     CONF_ESCALATION_MINUTES,
+    CONF_ESCALATION_POLICIES,
     CONF_ESCALATION_STEPS,
     CONF_ON_CALL_CALENDAR,
     CONF_QUIET_ENABLED,
@@ -67,7 +68,7 @@ from .const import (
     PRIORITIES,
     TITLE,
 )
-from .features import SPEAKERS_SCHEMA, STEPS_SCHEMA
+from .features import POLICIES_SCHEMA, SPEAKERS_SCHEMA, STEPS_SCHEMA
 from .hub import parse_time
 from .sources import SOURCES_SCHEMA, async_check_sources
 
@@ -112,7 +113,7 @@ class NotifyHubOptionsFlow(OptionsFlow):
         return self.async_show_menu(step_id="init", menu_options=["rules", "sources", "extras"])
 
     async def async_step_extras(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Reminders, bursts, voice announcements (speakers as YAML), escalation in steps (YAML) and on-call."""
+        """Reminders, bursts, voice announcements, escalation in steps and policies (YAML) and on-call."""
         errors: dict[str, str] = {}
         current = self.config_entry.options
         if user_input is not None:
@@ -124,6 +125,10 @@ class NotifyHubOptionsFlow(OptionsFlow):
                 steps = STEPS_SCHEMA(user_input.get(CONF_ESCALATION_STEPS) or [])
             except vol.Invalid:
                 errors[CONF_ESCALATION_STEPS] = "invalid_steps"
+            try:
+                policies = POLICIES_SCHEMA(user_input.get(CONF_ESCALATION_POLICIES) or {})
+            except vol.Invalid:
+                errors[CONF_ESCALATION_POLICIES] = "invalid_policies"
             if not errors:
                 data = {
                     **current,
@@ -137,9 +142,16 @@ class NotifyHubOptionsFlow(OptionsFlow):
                     CONF_TTS_RESTORE: bool(user_input.get(CONF_TTS_RESTORE, True)),
                     CONF_SPEAKERS: speakers,
                     CONF_ESCALATION_STEPS: steps,
+                    CONF_ESCALATION_POLICIES: policies,
                     CONF_ON_CALL_CALENDAR: user_input.get(CONF_ON_CALL_CALENDAR),
                 }
-                for key in (CONF_TTS_ENGINE, CONF_SPEAKERS, CONF_ESCALATION_STEPS, CONF_ON_CALL_CALENDAR):
+                for key in (
+                    CONF_TTS_ENGINE,
+                    CONF_SPEAKERS,
+                    CONF_ESCALATION_STEPS,
+                    CONF_ESCALATION_POLICIES,
+                    CONF_ON_CALL_CALENDAR,
+                ):
                     if not data[key]:
                         data.pop(key)
                 if data[CONF_TTS_VOLUME] in (None, ""):
@@ -189,6 +201,10 @@ class NotifyHubOptionsFlow(OptionsFlow):
                 vol.Optional(
                     CONF_ESCALATION_STEPS,
                     description={"suggested_value": list(current.get(CONF_ESCALATION_STEPS) or [])},
+                ): ObjectSelector(),
+                vol.Optional(
+                    CONF_ESCALATION_POLICIES,
+                    description={"suggested_value": dict(current.get(CONF_ESCALATION_POLICIES) or {})},
                 ): ObjectSelector(),
                 vol.Optional(
                     CONF_ON_CALL_CALENDAR, description={"suggested_value": current.get(CONF_ON_CALL_CALENDAR)}

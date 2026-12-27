@@ -3,6 +3,7 @@ in steps, languages, events, statistics, inbox, away mode switch and device trig
 
 from __future__ import annotations
 
+import asyncio
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -21,6 +22,7 @@ from custom_components.notify_hub import device_trigger
 from custom_components.notify_hub.const import (
     CONF_BURST_COUNT,
     CONF_DND,
+    CONF_ESCALATION_POLICIES,
     CONF_ESCALATION_STEPS,
     CONF_LANGUAGES,
     CONF_ON_CALL_CALENDAR,
@@ -252,6 +254,198 @@ async def test_escalation_steps_and_on_call(hass: HomeAssistant, sent, freezer) 
     assert to(sent, BEN) and not to(sent, SMS)
     await tick(hass, freezer, 3.5)
     assert to(sent, SMS) and [e.data["stage"] for e in events] == [1, 2]
+
+
+POLICIES = {
+    "household": [{"after": 2}, {"after": 5, "channels": [SMS]}],
+    "server": [{"after": 5, "people": ["person.ben"]}],
+}
+
+
+async def test_two_policies_at_the_same_time(hass: HomeAssistant, sent, freezer) -> None:
+    """Each pending notification follows its own steps."""
+    people(hass)
+    await setup_hub(hass, **{CONF_ESCALATION_POLICIES: POLICIES})
+    anne = ["person.anne"]
+    await send(hass, message="Leak", priority="critical", people=anne, policy="household")
+    await send(hass, message="Disk", priority="critical", people=anne, policy="server")
+    await tick(hass, freezer, 2.5)
+    assert [d["message"] for d in to(sent, BEN)] == ["Leak"] and not to(sent, SMS)
+    await tick(hass, freezer, 3)
+    assert [d["message"] for d in to(sent, BEN)] == ["Leak", "Disk"]
+    await tick(hass, freezer, 3)
+    assert [d["message"] for d in to(sent, SMS)] == ["Leak"]
+    disk, leak = hub_of(hass).journal
+    assert (disk["policy"], leak["policy"]) == ("server", "household")
+    assert disk["status"] == leak["status"] == "pending" and "next" not in disk and "next" not in leak
+
+
+@pytest.mark.parametrize("options", [{}, {CONF_ESCALATION_POLICIES: POLICIES}])
+@pytest.mark.parametrize("during", ["Leak", "Smoke"])
+async def test_acknowledged_while_escalating(hass: HomeAssistant, sent, freezer, options, during) -> None:
+    """Acknowledged while another one, or itself, is sent again: it stays so and leaves the phones."""
+    people(hass)
+    await setup_hub(hass, **options)
+    extra = {"policy": "household"} if options else {}
+    leak = await send(hass, message="Leak", priority="critical", people=["person.anne"], **extra)
+    await send(hass, message="Smoke", priority="critical", people=["person.anne"], **extra)
+    received: list[str] = []
+
+    async def ben(call: ServiceCall) -> None:
+        received.append(call.data["message"])
+        if call.data["message"] == during and received.count(during) == 1:
+            await hub_of(hass).async_acknowledge(leak["id"], "Ben")
+
+    hass.services.async_register("notify", "mobile_app_ben_phone", ben)
+    await tick(hass, freezer, 2.5 if options else 5.5)
+    smoke, entry = hub_of(hass).journal
+    assert entry["status"] == "acknowledged" and "next" not in entry and smoke["status"] == "pending"
+    assert received.count("Leak") == (during == "Leak") and received[-1] != "Leak"
+    await tick(hass, freezer, 6)
+    assert entry["status"] == "acknowledged" and [d["message"] for d in to(sent, SMS)] == (["Smoke"] if options else [])
+
+
+async def test_acknowledged_during_the_first_alert(hass: HomeAssistant, sent, freezer) -> None:
+    """The first person acknowledges while the next one is sent to: no escalation, off every phone."""
+    people(hass)
+    await setup_hub(hass, **{"sms_service": SMS})
+    received: list[str] = []
+
+    async def anne(call: ServiceCall) -> None:
+        if call.data["message"] == "Leak":
+            action = call.data["data"]["actions"][0]["action"]
+            hass.bus.async_fire(EVENT_ACTION, {"action": action})
+            await asyncio.sleep(0)
+
+    async def ben(call: ServiceCall) -> None:
+        received.append(call.data["message"])
+
+    hass.services.async_register("notify", "mobile_app_anne_phone", anne)
+    hass.services.async_register("notify", "mobile_app_ben_phone", ben)
+    events = async_capture_events(hass, f"{DOMAIN}_notification")
+    await send(hass, message="Leak", priority="critical", tag="leak")
+    await hass.async_block_till_done()
+    journal = hub_of(hass).journal
+    assert len(journal) == len(events) == 1 and journal[0]["status"] == "acknowledged"
+    assert received[-1] == "clear_notification"
+    await tick(hass, freezer, 6)
+    await tick(hass, freezer, 6)
+    assert received.count("Leak") <= 1 and not to(sent, SMS)
+
+
+async def test_critical_replaced_by_its_tag(hass: HomeAssistant, sent) -> None:
+    """A critical one replaces the previous one with its tag, not itself."""
+    people(hass)
+    await setup_hub(hass)
+    await send(hass, message="Leak 1", priority="critical", tag="leak")
+    await send(hass, message="Leak 2", priority="critical", tag="leak")
+    assert [(e["message"], e["status"]) for e in hub_of(hass).journal] == [
+        ("Leak 2", "pending"),
+        ("Leak 1", "resolved"),
+    ]
+
+
+async def test_critical_said_aloud_once(hass: HomeAssistant, sent, freezer) -> None:
+    people(hass)
+    spoken = record(hass, "assist_satellite", "announce")
+    await setup_hub(hass, **{CONF_SPEAKERS: [{"speaker": "assist_satellite.hall"}]})
+    await send(hass, message="Leak", priority="critical")
+    await tick(hass, freezer, 5.5)
+    assert len(spoken) == 1
+
+
+async def test_critical_without_anyone(hass: HomeAssistant, sent) -> None:
+    await setup_hub(hass)
+    result = await send(hass, message="Leak", priority="critical")
+    assert result["status"] == "nobody" and [e["status"] for e in hub_of(hass).journal] == ["nobody"]
+
+
+async def test_acknowledged_while_coming_back(hass: HomeAssistant, sent, freezer) -> None:
+    """The same when a snoozed one is sent again."""
+    people(hass)
+    await setup_hub(hass)
+    result = await send(hass, message="Leak", priority="critical")
+    await hass.services.async_call(DOMAIN, "snooze", {"id": result["id"], "minutes": 5}, blocking=True)
+
+    async def anne(call: ServiceCall) -> None:
+        if call.data["message"] == "Leak":
+            await hub_of(hass).async_acknowledge(result["id"], "Anne")
+
+    hass.services.async_register("notify", "mobile_app_anne_phone", anne)
+    await tick(hass, freezer, 5.5)
+    entry = hub_of(hass).journal[0]
+    assert entry["status"] == "acknowledged" and "next" not in entry
+
+
+@pytest.mark.parametrize(
+    ("policy", "followed"), [(" household ", "household"), ("", None), (None, None), (["household"], None), (5, None)]
+)
+async def test_a_wrong_policy_never_stops_a_critical(hass: HomeAssistant, sent, policy, followed) -> None:
+    people(hass)
+    await setup_hub(hass, **{CONF_ESCALATION_POLICIES: POLICIES})
+    result = await send(hass, message="Leak", priority="critical", policy=policy)
+    assert result["status"] == "pending" and to(sent, ANNE)
+    assert hub_of(hass).journal[0].get("policy") == followed
+
+
+@pytest.mark.parametrize("policy", [None, "typo"])
+async def test_default_escalation_beside_policies(hass: HomeAssistant, sent, freezer, caplog, policy) -> None:
+    """Without a policy, or with one that does not exist: the hub's own escalation, and a warning for the latter."""
+    people(hass)
+    await setup_hub(hass, **{CONF_ESCALATION_POLICIES: POLICIES, "escalation_minutes": [5, 10], "sms_service": SMS})
+    extra = {"policy": policy} if policy else {}
+    result = await send(hass, message="Leak", priority="critical", people=["person.anne"], **extra)
+    assert result["status"] == "pending" and "policy" not in hub_of(hass).journal[0]
+    assert ("no escalation policy named typo" in caplog.text) is (policy == "typo")
+    await tick(hass, freezer, 3)
+    assert not to(sent, BEN)
+    await tick(hass, freezer, 3)
+    assert to(sent, BEN) and not to(sent, SMS)
+    await tick(hass, freezer, 6)
+    assert to(sent, SMS)
+
+
+async def test_policy_ignored_unless_critical(hass: HomeAssistant, sent, caplog) -> None:
+    people(hass)
+    await setup_hub(hass, **{CONF_ESCALATION_POLICIES: POLICIES})
+    await send(hass, message="Door", priority="alert", policy="typo")
+    assert "policy" not in hub_of(hass).journal[0] and "policy named" not in caplog.text
+
+
+async def test_snoozed_notification_keeps_its_policy(hass: HomeAssistant, sent, freezer) -> None:
+    people(hass)
+    await setup_hub(hass, **{CONF_ESCALATION_POLICIES: POLICIES})
+    result = await send(hass, message="Leak", priority="critical", people=["person.anne"], policy="household")
+    await tick(hass, freezer, 2.5)
+    await hass.services.async_call(DOMAIN, "snooze", {"id": result["id"], "minutes": 10}, blocking=True)
+    sent.clear()
+    await tick(hass, freezer, 10.5)
+    entry = hub_of(hass).journal[0]
+    assert entry["status"] == "pending" and entry["stage"] == 0
+    # Its first step again, 2 min later (5 min for the hub's own escalation).
+    await tick(hass, freezer, 2.5)
+    assert entry["stage"] == 1 and not to(sent, SMS)
+    await tick(hass, freezer, 5.5)
+    assert to(sent, SMS)
+
+
+async def test_policy_removed_while_pending(hass: HomeAssistant, sent, freezer) -> None:
+    """The notification goes on with the hub's own escalation."""
+    people(hass)
+    entry = await setup_hub(hass, **{CONF_ESCALATION_POLICIES: POLICIES})
+    await send(hass, message="Leak", priority="critical", people=["person.anne"], policy="household")
+    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_ESCALATION_POLICIES: {}})
+    await tick(hass, freezer, 2.5)
+    assert to(sent, BEN)
+
+
+async def test_policy_through_the_notify_service(hass: HomeAssistant, sent) -> None:
+    people(hass)
+    await setup_hub(hass, **{CONF_ESCALATION_POLICIES: POLICIES})
+    data = {"message": "Leak", "data": {"priority": "critical", "policy": "household"}}
+    await hass.services.async_call("notify", "notify_hub", data, blocking=True)
+    assert hub_of(hass).journal[0]["policy"] == "household"
+    assert "policy" not in to(sent, ANNE)[0]["data"]
 
 
 async def test_language_per_person(hass: HomeAssistant, sent) -> None:
