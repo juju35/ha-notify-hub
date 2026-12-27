@@ -179,7 +179,7 @@ async def test_options_flow_escalation_policies(hass: HomeAssistant, sent) -> No
 
     for wrong in ({"server": []}, {"server": [{"people": ["person.anne"]}]}, {"": [{"after": 5}]}):
         assert (await save(wrong))["errors"] == {"escalation_policies": "invalid_policies"}
-    result = await save({"server": [{"after": 5, "people": ["person.anne"]}]})
+    result = await save({" server ": [{"after": 5, "people": ["person.anne"]}]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options["escalation_policies"] == {"server": [{"after": 5.0, "people": ["person.anne"]}]}
     await save({})

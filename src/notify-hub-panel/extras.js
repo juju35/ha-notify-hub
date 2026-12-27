@@ -35,7 +35,7 @@ export var nhxRowSub = (panel, d, e, t, when) => {
   if (e.policy) {
     bits.push(e.policy);
     var step = d.options?.escalation_policies?.[e.policy]?.[e.stage || 0];
-    if (e.status === 'pending' && e.next && step) bits.push(nhpFill(t.policy_next, { who: nhxStepWho(panel, d, t, step), t: when(e.next) }));
+    if (e.status === 'pending' && e.next && step) bits.push(nhpFill(t.policy_next, { who: nhxStepWho(panel, d, t, step), t: panel._at(e.next) }));
   }
   if (e.status === 'snoozed' && e.next) bits.push(nhpFill(t.back_at, { t: when(e.next) }));
   if (e.answer?.by) bits.push(nhpFill(t.answered_by, { b: e.answer.title, who: e.answer.by }));
@@ -220,8 +220,10 @@ export var NHX_STYLES = `
   .txt.withimg .thumb { grid-row: span 3; }
   .thumb { width: 44px; height: 33px; border-radius: 6px; object-fit: cover; background: var(--secondary-background-color, rgba(127,127,127,.1)); }
   .extra { font-size: 12px; color: color-mix(in srgb, var(--c) 75%, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* On a phone, the buttons go under the text, which gets the whole width. */
+  @media (max-width: 600px) { .row > .rowbtns { grid-column: 2 / -1; justify-self: start; justify-content: flex-start; } .extra { white-space: normal; } }
   .policy { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.12)); }
-  .policy + .policy { padding-top: 12px; }
+  .policy + .policy { padding-top: 2px; }
   .pname { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .bars { display: flex; align-items: stretch; gap: 6px; height: 150px; }
   .bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }

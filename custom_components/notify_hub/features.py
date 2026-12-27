@@ -126,9 +126,8 @@ STEP_SCHEMA = vol.Schema(
     }
 )
 STEPS_SCHEMA = vol.All(cv.ensure_list, [STEP_SCHEMA], vol.Length(max=10))
-POLICIES_SCHEMA = vol.All(
-    {vol.All(cv.string, vol.Length(min=1, max=50)): vol.All(STEPS_SCHEMA, vol.Length(min=1))}, vol.Length(max=20)
-)
+POLICY_NAME = vol.All(cv.string, vol.Strip, vol.Length(min=1, max=50))
+POLICIES_SCHEMA = vol.All({POLICY_NAME: vol.All(STEPS_SCHEMA, vol.Length(min=1))}, vol.Length(max=20))
 SPEAKERS_SCHEMA = vol.All(
     cv.ensure_list,
     [vol.Schema({vol.Required("speaker"): cv.entity_id, vol.Optional("presence"): vol.Any(None, cv.entity_id)})],
@@ -227,7 +226,7 @@ class HubFeatures:
         speak: bool | None,
         translations: dict[str, dict[str, str]] | None,
         summary: bool,
-        policy: str | None,
+        policy: Any,
     ) -> None:
         buttons = []
         for button in (actions or [])[:MAX_ACTIONS]:
@@ -262,6 +261,7 @@ class HubFeatures:
         if summary:
             entry["summary"] = True
         # Only a critical notification escalates; a name that does not exist never stops it.
+        policy = "" if policy is None else str(policy).strip()
         if policy and entry["priority"] == PRIORITY_CRITICAL:
             if policy in (self.options.get(CONF_ESCALATION_POLICIES) or {}):
                 entry["policy"] = policy
@@ -443,6 +443,9 @@ class HubFeatures:
             if e["status"] == STATUS_SNOOZED and e.get("next") and dt_util.parse_datetime(e["next"]) <= now
         ]
         for entry in due:
+            # Acknowledged or resolved while the previous one was sent.
+            if entry["status"] != STATUS_SNOOZED:
+                continue
             entry.pop("next", None)
             ids = set(entry.get("people_ids") or [])
             critical = entry.get("priority") == PRIORITY_CRITICAL
@@ -455,11 +458,16 @@ class HubFeatures:
             targets = [
                 p for p in self._targets(entry.get("requested"), present_only=False) if not ids or p["entity_id"] in ids
             ]
-            await self._deliver(entry, targets, critical=critical, chosen=True)
-            if critical and entry["status"] in (STATUS_DELIVERED, STATUS_OFFLINE):
-                entry["status"] = STATUS_PENDING
+            if not critical:
+                await self._deliver(entry, targets, chosen=True)
+                continue
+            entry["status"] = STATUS_PENDING
+            status = await self.send_again(entry, targets, chosen=True)
+            if status in (STATUS_DELIVERED, STATUS_OFFLINE):
                 entry["stage"] = 0
                 entry["next"] = (now + timedelta(minutes=self.first_escalation(entry))).isoformat()
+            elif status:
+                entry["status"] = status
         return bool(due)
 
     # ── Buttons ─────────────────────────────────────────────────────────────
@@ -833,12 +841,15 @@ class HubFeatures:
         targets = [] if only_channels else self._targets(names or None, present_only=False)
         if step.get("on_call") and (person := self.on_call()) and person in self._targets(None, present_only=False):
             targets = [person, *[p for p in targets if p["entity_id"] != person["entity_id"]]] if names else [person]
-        if targets:
-            await self._deliver(entry, targets, critical=True, chosen=True)
+        if targets and await self.send_again(entry, targets, chosen=True) is None:
+            return
         for channel in step.get("channels") or []:
+            if entry["status"] != STATUS_PENDING:
+                return
             if await self._call(str(channel), {**entry, "data": {}}, critical=False):
                 entry.setdefault("channels_used", []).append(str(channel))
-        entry["status"] = STATUS_PENDING
+        if entry["status"] != STATUS_PENDING:
+            return
         entry["stage"] = stage + 1
         if stage + 1 < len(steps):
             entry["next"] = (now + timedelta(minutes=float(steps[stage + 1].get("after") or 0))).isoformat()

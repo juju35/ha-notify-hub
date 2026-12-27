@@ -42,7 +42,7 @@ At 08:00 and 19:00 by default, one notification groups everything waiting: the *
 A critical notification nobody acknowledges:
 
 1. after **5 minutes**, is sent again to everyone;
-2. after **10 more minutes**, goes to the SMS service you chose (if any).
+2. **5 minutes later** (10 minutes after the first alert), goes to the SMS service you chose (if any).
 
 It stops as soon as someone taps **Acknowledge** — on the phone, on the card or in the panel — and the notification is then cleared on every phone.
 

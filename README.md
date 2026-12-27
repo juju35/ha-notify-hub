@@ -42,7 +42,7 @@ Home Assistant integration that puts **one hub in front of all your notification
 - **Quiet hours** — alert and info notifications are held and delivered when they end
 - **Duplicates dropped** — the same topic (or the same title and message) within N minutes is sent once
 - **Digests** — one grouped notification at the times you choose (08:00 and 19:00 by default)
-- **Escalation** of critical notifications — not acknowledged after 5 min: sent again to everyone; after 10 more: to an SMS service of your choice
+- **Escalation** of critical notifications — not acknowledged after 5 min: sent again to everyone; 5 min later (10 min after the first alert): to an SMS service of your choice
 - **Sources** — each notification is filed under its integration, found by itself from the automation that sends it (or given as an integration, an entity or a text); per source: name, icon, color, a link opened when its notifications are tapped, an Android notification channel, forced priority, people, duplicate delay, quiet hours ignored, or muted (its critical notifications still go through) — and **conditions** (any Home Assistant conditions: state, time, zone, template, and/or/not) deciding when that routing applies
 - **Captured notifications** (optional) — Home Assistant's persistent notifications and new repairs go through the hub too, filed under their integration
 - **Acknowledge** from the phone notification, the card or the panel: the notification is cleared on every phone
@@ -239,7 +239,7 @@ data:
 
 - A policy only says what happens while **nobody acknowledges**. The first alert still goes to `people` (everyone when left out): to wake only one person, give both `people` and `policy`.
 - Without `policy`, the default escalation applies: `escalation_steps` when set, else the two delays and the SMS service of the Rules step.
-- A name that does not exist uses the default escalation too, with a warning in the log. The other priorities ignore `policy`, as only critical notifications escalate.
+- A name that does not exist, or a value that is not a name, uses the default escalation too, with a warning in the log. The other priorities ignore `policy`, as only critical notifications escalate.
 - A notification put off with *Later* starts its policy again from the first step when it comes back.
 - The panel's **Routing** tab lists the policies; the **Journal** shows the one a notification follows and its next step.
 

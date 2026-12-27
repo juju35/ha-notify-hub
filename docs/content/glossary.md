@@ -19,7 +19,7 @@ subtitle: The words of this guide and of the panel, in plain language.
 | **Duplicate** | The same notification again within the duplicate delay: not sent | A door that bounces three times |
 | **Topic** | A name you give an event so that its repeats are recognised | `leak_kitchen` |
 | **Acknowledge** | "I've seen it": stops the escalation and clears the notification on every phone | You tap it on your phone at 02:46 |
-| **Escalation** | A critical notification sent again to everyone, then by SMS, while nobody acknowledges | Again at 5 min, SMS 10 min later |
+| **Escalation** | A critical notification sent again to everyone, then by SMS, while nobody acknowledges | Again at 5 min, SMS at 10 min |
 | **Policy** | An escalation with a name, picked for one critical notification | `household`: everyone, then an SMS |
 | **Source** | Where a notification comes from: an integration, an automation or a text | *Zigbee Home Automation* |
 | **Muted** | A source kept in the journal but sent to nobody (critical ones still go through) | The garden watering |

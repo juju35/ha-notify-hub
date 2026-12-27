@@ -70,7 +70,7 @@ EXTRA_FIELDS = {
     vol.Optional(ATTR_IMAGE): cv.string,
     vol.Optional(ATTR_CAMERA): cv.entity_domain("camera"),
     vol.Optional(ATTR_TAG): cv.string,
-    vol.Optional(ATTR_POLICY): cv.string,
+    vol.Optional(ATTR_POLICY): object,  # anything: a wrong policy never stops a critical notification
     vol.Optional(ATTR_RESOLVE_WHEN): RESOLVE_WHEN_SCHEMA,
     vol.Optional(ATTR_SPEAK): cv.boolean,
     vol.Optional(ATTR_TRANSLATIONS): {

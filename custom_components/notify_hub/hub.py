@@ -474,7 +474,7 @@ class NotifyHub(HubFeatures):
         speak: bool | None = None,
         translations: dict[str, dict[str, str]] | None = None,
         summary: bool = False,
-        policy: str | None = None,
+        policy: Any = None,
     ) -> dict[str, Any]:
         """Handle one notification; its journal entry (with its `status`) is returned.
 
@@ -908,11 +908,31 @@ class NotifyHub(HubFeatures):
     async def _escalate(self, now: datetime) -> bool:
         due = self.due_pending(now)
         for entry in due:
+            # Acknowledged, snoozed or resolved while the previous one was sent.
+            if entry["status"] != STATUS_PENDING:
+                continue
             if steps := self.escalation_steps(entry):
                 await self.escalate_step(entry, steps, now)
             else:
                 await self._escalate_twice(entry, now)
         return bool(due)
+
+    async def send_again(
+        self, entry: dict[str, Any], targets: list[dict[str, Any]], *, chosen: bool = False
+    ) -> str | None:
+        """Send a pending critical notification again: the delivery's status, None when it was acknowledged, snoozed
+        or resolved meanwhile (it stays so, and leaves the phones it just reached)."""
+        sent = dict(entry)
+        await self._deliver(sent, targets, critical=True, chosen=chosen)
+        for key in ("people", "people_ids", "offline"):
+            if key in sent:
+                entry[key] = sent[key]
+            else:
+                entry.pop(key, None)
+        if entry["status"] == STATUS_PENDING:
+            return sent["status"]
+        await self._clear(entry)
+        return None
 
     async def _escalate_twice(self, entry: dict[str, Any], now: datetime) -> None:
         """Without steps: again to everyone, then the SMS service."""
@@ -920,8 +940,8 @@ class NotifyHub(HubFeatures):
         stage = int(entry.get("stage", 0)) + 1
         entry["stage"] = stage
         if stage == 1:
-            await self._deliver(entry, self._targets(None, present_only=False), critical=True)
-            entry["status"] = STATUS_PENDING
+            if await self.send_again(entry, self._targets(None, present_only=False)) is None:
+                return
             entry["next"] = (now + timedelta(minutes=max(second - first, 0))).isoformat()
         else:
             entry.pop("next", None)

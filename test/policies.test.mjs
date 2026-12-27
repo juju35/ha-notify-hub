@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { nhxEscalation, nhxRowSub } from "../src/notify-hub-panel/extras.js";
 import en from "../src/notify-hub-panel/i18n/en.js";
 
-const panel = { _channel: (id) => id.replace("notify.", "") };
+const panel = { _channel: (id) => id.replace("notify.", ""), _at: () => "18:06" };
 const policies = { household: [{ after: 2 }, { after: 5, channels: ["notify.sms"] }], server: [{ after: 5, people: ["person.alex"] }] };
 const d = { people: [{ entity_id: "person.alex", name: "Alex" }], options: { escalation_policies: policies } };
 const words = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -15,7 +15,7 @@ test("Routing: one line per policy, the default one first", () => {
 });
 
 test("Journal: the policy and its next step while it waits", () => {
-  const sub = (e) => nhxRowSub(panel, d, e, en, () => "18:06");
+  const sub = (e) => nhxRowSub(panel, d, e, en, () => "Nov 20, 18:06");
   assert.equal(sub({ status: "pending", policy: "household", stage: 1, next: "x" }), "household · next: sms at 18:06");
   assert.equal(sub({ status: "pending", policy: "household", stage: 2 }), "household");
   assert.equal(sub({ status: "acknowledged", policy: "server", stage: 0 }), "server");

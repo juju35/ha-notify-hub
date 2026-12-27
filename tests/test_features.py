@@ -279,6 +279,59 @@ async def test_two_policies_at_the_same_time(hass: HomeAssistant, sent, freezer)
     assert disk["status"] == leak["status"] == "pending" and "next" not in disk and "next" not in leak
 
 
+@pytest.mark.parametrize("options", [{}, {CONF_ESCALATION_POLICIES: POLICIES}])
+@pytest.mark.parametrize("during", ["Leak", "Smoke"])
+async def test_acknowledged_while_escalating(hass: HomeAssistant, sent, freezer, options, during) -> None:
+    """Acknowledged while another one, or itself, is sent again: it stays so and leaves the phones."""
+    people(hass)
+    await setup_hub(hass, **options)
+    extra = {"policy": "household"} if options else {}
+    leak = await send(hass, message="Leak", priority="critical", people=["person.anne"], **extra)
+    await send(hass, message="Smoke", priority="critical", people=["person.anne"], **extra)
+    received: list[str] = []
+
+    async def ben(call: ServiceCall) -> None:
+        received.append(call.data["message"])
+        if call.data["message"] == during and received.count(during) == 1:
+            await hub_of(hass).async_acknowledge(leak["id"], "Ben")
+
+    hass.services.async_register("notify", "mobile_app_ben_phone", ben)
+    await tick(hass, freezer, 2.5 if options else 5.5)
+    smoke, entry = hub_of(hass).journal
+    assert entry["status"] == "acknowledged" and "next" not in entry and smoke["status"] == "pending"
+    assert received.count("Leak") == (during == "Leak") and received[-1] != "Leak"
+    await tick(hass, freezer, 6)
+    assert entry["status"] == "acknowledged" and [d["message"] for d in to(sent, SMS)] == (["Smoke"] if options else [])
+
+
+async def test_acknowledged_while_coming_back(hass: HomeAssistant, sent, freezer) -> None:
+    """The same when a snoozed one is sent again."""
+    people(hass)
+    await setup_hub(hass)
+    result = await send(hass, message="Leak", priority="critical")
+    await hass.services.async_call(DOMAIN, "snooze", {"id": result["id"], "minutes": 5}, blocking=True)
+
+    async def anne(call: ServiceCall) -> None:
+        if call.data["message"] == "Leak":
+            await hub_of(hass).async_acknowledge(result["id"], "Anne")
+
+    hass.services.async_register("notify", "mobile_app_anne_phone", anne)
+    await tick(hass, freezer, 5.5)
+    entry = hub_of(hass).journal[0]
+    assert entry["status"] == "acknowledged" and "next" not in entry
+
+
+@pytest.mark.parametrize(
+    ("policy", "followed"), [(" household ", "household"), ("", None), (None, None), (["household"], None), (5, None)]
+)
+async def test_a_wrong_policy_never_stops_a_critical(hass: HomeAssistant, sent, policy, followed) -> None:
+    people(hass)
+    await setup_hub(hass, **{CONF_ESCALATION_POLICIES: POLICIES})
+    result = await send(hass, message="Leak", priority="critical", policy=policy)
+    assert result["status"] == "pending" and to(sent, ANNE)
+    assert hub_of(hass).journal[0].get("policy") == followed
+
+
 @pytest.mark.parametrize("policy", [None, "typo"])
 async def test_default_escalation_beside_policies(hass: HomeAssistant, sent, freezer, caplog, policy) -> None:
     """Without a policy, or with one that does not exist: the hub's own escalation, and a warning for the latter."""
