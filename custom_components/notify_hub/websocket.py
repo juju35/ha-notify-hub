@@ -26,6 +26,7 @@ from .const import (
     CONF_DIGEST_TIMES,
     CONF_DND,
     CONF_ESCALATION_MINUTES,
+    CONF_ESCALATION_POLICIES,
     CONF_ESCALATION_STEPS,
     CONF_EXCLUDED_PEOPLE,
     CONF_HIDE_HEADER,
@@ -59,7 +60,7 @@ from .const import (
     PRIORITY_INFO,
     VERSION,
 )
-from .features import SPEAKERS_SCHEMA, STEPS_SCHEMA
+from .features import POLICIES_SCHEMA, SPEAKERS_SCHEMA, STEPS_SCHEMA
 from .hub import NotifyHub, parse_time
 from .migration import async_apply, async_scan
 from .sources import SOURCES_SCHEMA, async_check_sources, integrations
@@ -100,6 +101,7 @@ OPTION_SCHEMA = vol.Schema(
         vol.Optional(CONF_TTS_RESTORE): bool,
         vol.Optional(CONF_SPEAKERS): SPEAKERS_SCHEMA,
         vol.Optional(CONF_ESCALATION_STEPS): STEPS_SCHEMA,
+        vol.Optional(CONF_ESCALATION_POLICIES): POLICIES_SCHEMA,
         vol.Optional(CONF_ON_CALL_CALENDAR): vol.Any(None, str),
         vol.Optional(CONF_LANGUAGES): {str: vol.Any(None, str)},
         vol.Optional(CONF_DND): {str: vol.Any(None, str)},

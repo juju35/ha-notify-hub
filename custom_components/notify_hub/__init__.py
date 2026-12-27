@@ -21,6 +21,7 @@ from .const import (
     ATTR_MESSAGE,
     ATTR_MINUTES,
     ATTR_PEOPLE,
+    ATTR_POLICY,
     ATTR_PRIORITY,
     ATTR_RESOLVE_WHEN,
     ATTR_SOURCE,
@@ -69,13 +70,23 @@ EXTRA_FIELDS = {
     vol.Optional(ATTR_IMAGE): cv.string,
     vol.Optional(ATTR_CAMERA): cv.entity_domain("camera"),
     vol.Optional(ATTR_TAG): cv.string,
+    vol.Optional(ATTR_POLICY): cv.string,
     vol.Optional(ATTR_RESOLVE_WHEN): RESOLVE_WHEN_SCHEMA,
     vol.Optional(ATTR_SPEAK): cv.boolean,
     vol.Optional(ATTR_TRANSLATIONS): {
         cv.string: {vol.Optional("title"): cv.string, vol.Optional("message"): cv.string}
     },
 }
-EXTRA_KEYS = (ATTR_ACTIONS, ATTR_IMAGE, ATTR_CAMERA, ATTR_TAG, ATTR_RESOLVE_WHEN, ATTR_SPEAK, ATTR_TRANSLATIONS)
+EXTRA_KEYS = (
+    ATTR_ACTIONS,
+    ATTR_IMAGE,
+    ATTR_CAMERA,
+    ATTR_TAG,
+    ATTR_POLICY,
+    ATTR_RESOLVE_WHEN,
+    ATTR_SPEAK,
+    ATTR_TRANSLATIONS,
+)
 
 SEND_SCHEMA = vol.Schema(
     {

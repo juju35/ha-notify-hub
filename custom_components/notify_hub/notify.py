@@ -2,9 +2,9 @@
 
 - `notify.notify_hub`, a notify action (the legacy kind most integrations pick from a list of `notify.*` services):
   `message`, `title`, `target` (people) and `data`, whose `priority`, `topic`, `source`, `url`, `people` keys and the
-  extras of `notify_hub.send` (`actions`, `image`, `camera`, `tag`, `resolve_when`, `speak`, `translations`) are the
-  hub's, the rest going to the phones as is; `message: clear_notification` with a `data.tag` (the Companion app's way
-  of taking a notification back) resolves the open notifications with that tag instead of sending one;
+  extras of `notify_hub.send` (`actions`, `image`, `camera`, `tag`, `policy`, `resolve_when`, `speak`,
+  `translations`) are the hub's, the rest going to the phones as is; `message: clear_notification` with a `data.tag`
+  (the Companion app's way of taking a notification back) resolves the open notifications with that tag instead of sending one;
 - the `notify.notify_hub` entity, for `notify.send_message` (message and title only).
 
 Both go through `notify_hub.send`'s rules; the source is found from the integration that called (see sources.py).

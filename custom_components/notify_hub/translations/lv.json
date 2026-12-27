@@ -79,12 +79,14 @@
           "tts_restore": "Atjaunot skaļumu",
           "speakers": "Skaļruņi",
           "escalation_steps": "Eskalācijas soļi",
+          "escalation_policies": "Eskalācijas politikas",
           "on_call_calendar": "Dežūru kalendārs"
         },
         "data_description": {
           "burst_count": "Virs šī viena avota paziņojumu skaita logā nākamie tiek sūtīti kā viens kopsavilkums (0: izslēgts).",
           "speakers": "speaker (media_player.… vai assist_satellite.…) saraksts ar neobligātu presence entītiju (telpas sensors): paziņo, kad telpa ir aizņemta, bez presence — kad kāds ir mājās.",
           "escalation_steps": "Soļu saraksts, kas aizstāj soļa Noteikumi eskalāciju: after (minūtes kopš iepriekšējā soļa), people, channels (notify pakalpojumi), on_call (dežūru kalendārā minētā persona).",
+          "escalation_policies": "Nosauktas eskalācijas, katra ar savu soļu sarakstu (tie paši lauki kā iepriekš). Sūtot izvēlieties vienu ar policy; bez tās darbojas iepriekš norādītie soļi.",
           "on_call_calendar": "Pašreizējā notikuma nosaukums nosauc dežurantu.",
           "tts_volume": "Atskaņotāju skaļums paziņojumam (tukšs: viņu pašu).",
           "tts_restore": "Pēc paziņojuma katrs atskaņotājs atgriežas pie sava skaļuma."
@@ -95,7 +97,8 @@
       "invalid_sources": "Nederīgs noteikums: pārbaudiet laukus, prioritāti, ikonu (mdi:…) un krāsu (#rrggbb).",
       "invalid_capture_rules": "Nederīgs tveršanas noteikums: pārbaudiet kind, action, delay_minutes un topic.",
       "invalid_speakers": "Nederīgi skaļruņi: katram ierakstam vajag speaker (media_player.… vai assist_satellite.…).",
-      "invalid_steps": "Nederīgi eskalācijas soļi: katram solim vajag after (minūtes)."
+      "invalid_steps": "Nederīgi eskalācijas soļi: katram solim vajag after (minūtes).",
+      "invalid_policies": "Nederīgas eskalācijas politikas: katrai vajag nosaukumu un vismaz vienu soli ar after (minūtes)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Tags",
           "description": "Jauns paziņojums ar to pašu tagu aizstāj iepriekšējo."
+        },
+        "policy": {
+          "name": "Eskalācijas politika",
+          "description": "Nosaukta eskalācija, kas darbojas, kamēr neviens nav apstiprinājis, kritiskam paziņojumam (noklusējums: parastā eskalācija)."
         },
         "resolve_when": {
           "name": "Atrisināt, kad",

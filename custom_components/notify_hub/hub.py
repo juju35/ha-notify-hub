@@ -474,13 +474,14 @@ class NotifyHub(HubFeatures):
         speak: bool | None = None,
         translations: dict[str, dict[str, str]] | None = None,
         summary: bool = False,
+        policy: str | None = None,
     ) -> dict[str, Any]:
         """Handle one notification; its journal entry (with its `status`) is returned.
 
         The source is resolved from `source` (else the caller found from `context`), unless `found` gives it already
         (a captured notification); its rule may force the priority and the people. `journal_only` (a capture rule):
         kept in the journal and sent to nobody, like a muted source. The extras (buttons, image, tag, resolve_when,
-        voice, translations): see features.py; `summary` marks a burst's summary (never counted in a burst)."""
+        voice, translations, policy): see features.py; `summary` marks a burst's summary (never counted in a burst)."""
         now = dt_util.utcnow()
         src = found or resolve(self.hass, source, context)
         rule = self.source_rule(src["key"])
@@ -532,6 +533,7 @@ class NotifyHub(HubFeatures):
             speak=speak,
             translations=translations,
             summary=summary,
+            policy=policy,
         )
         if image or camera:
             entry["image"] = await self.async_image(entry["id"], image, camera)
@@ -596,7 +598,7 @@ class NotifyHub(HubFeatures):
         if entry["status"] in (STATUS_DELIVERED, STATUS_OFFLINE):
             entry["status"] = STATUS_PENDING
             entry["stage"] = 0
-            entry["next"] = (dt_util.utcnow() + timedelta(minutes=self.first_escalation())).isoformat()
+            entry["next"] = (dt_util.utcnow() + timedelta(minutes=self.first_escalation(entry))).isoformat()
 
     async def _deliver(
         self, entry: dict[str, Any], targets: list[dict[str, Any]], *, critical: bool = False, chosen: bool = False
@@ -904,25 +906,29 @@ class NotifyHub(HubFeatures):
         }
 
     async def _escalate(self, now: datetime) -> bool:
-        if self.escalation_steps():
-            return await self.escalate_steps(now)
-        changed = False
-        first, second = self.escalation
-        for entry in self.due_pending(now):
-            stage = int(entry.get("stage", 0)) + 1
-            entry["stage"] = stage
-            changed = True
-            if stage == 1:
-                await self._deliver(entry, self._targets(None, present_only=False), critical=True)
-                entry["status"] = STATUS_PENDING
-                entry["next"] = (now + timedelta(minutes=max(second - first, 0))).isoformat()
+        due = self.due_pending(now)
+        for entry in due:
+            if steps := self.escalation_steps(entry):
+                await self.escalate_step(entry, steps, now)
             else:
-                entry.pop("next", None)
-                if self.sms_service:
-                    await self._call(self.sms_service, {**entry, "data": {}}, critical=False)
-                    entry["sms"] = True
-            self.fire("escalated", entry, stage=stage)
-        return changed
+                await self._escalate_twice(entry, now)
+        return bool(due)
+
+    async def _escalate_twice(self, entry: dict[str, Any], now: datetime) -> None:
+        """Without steps: again to everyone, then the SMS service."""
+        first, second = self.escalation
+        stage = int(entry.get("stage", 0)) + 1
+        entry["stage"] = stage
+        if stage == 1:
+            await self._deliver(entry, self._targets(None, present_only=False), critical=True)
+            entry["status"] = STATUS_PENDING
+            entry["next"] = (now + timedelta(minutes=max(second - first, 0))).isoformat()
+        else:
+            entry.pop("next", None)
+            if self.sms_service:
+                await self._call(self.sms_service, {**entry, "data": {}}, critical=False)
+                entry["sms"] = True
+        self.fire("escalated", entry, stage=stage)
 
     def _prune(self, now: datetime) -> bool:
         days = float(self.options.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS))

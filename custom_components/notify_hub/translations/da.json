@@ -79,12 +79,14 @@
           "tts_restore": "Sæt lydstyrken tilbage",
           "speakers": "Højttalere",
           "escalation_steps": "Eskaleringstrin",
+          "escalation_policies": "Eskaleringspolitikker",
           "on_call_calendar": "Vagtkalender"
         },
         "data_description": {
           "burst_count": "Over dette antal notifikationer fra én kilde i vinduet sendes de næste som én opsummering (0: fra).",
           "speakers": "En liste med speaker (media_player.… eller assist_satellite.…) med valgfri presence-enhed (rummets sensor): annoncerer når rummet er optaget, eller uden presence når nogen er hjemme.",
           "escalation_steps": "En liste med trin, der erstatter eskaleringen fra trinnet Regler: after (minutter siden forrige trin), people, channels (notify-tjenester), on_call (personen nævnt i vagtkalenderen).",
+          "escalation_policies": "Navngivne eskaleringer, hver med sin egen liste af trin (samme felter som ovenfor). Vælg en med policy ved afsendelse; uden den gælder trinnene ovenfor.",
           "on_call_calendar": "Titlen på den aktuelle begivenhed nævner, hvem der har vagt.",
           "tts_volume": "Medieafspillernes lydstyrke for en meddelelse (tom: deres egen).",
           "tts_restore": "Efter meddelelsen vender hver afspiller tilbage til sin lydstyrke."
@@ -95,7 +97,8 @@
       "invalid_sources": "Ugyldig regel: tjek felterne, prioriteten, ikonet (mdi:…) og farven (#rrggbb).",
       "invalid_capture_rules": "Ugyldig opsamlingsregel: kontroller kind, action, delay_minutes og topic.",
       "invalid_speakers": "Ugyldige højttalere: hvert element skal have en speaker (media_player.… eller assist_satellite.…).",
-      "invalid_steps": "Ugyldige eskaleringstrin: hvert trin skal have after (minutter)."
+      "invalid_steps": "Ugyldige eskaleringstrin: hvert trin skal have after (minutter).",
+      "invalid_policies": "Ugyldige eskaleringspolitikker: hver skal have et navn og mindst ét trin med after (minutter)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Tag",
           "description": "En ny notifikation med samme tag erstatter den forrige."
+        },
+        "policy": {
+          "name": "Eskaleringspolitik",
+          "description": "Navngiven eskalering, der følges, så længe ingen bekræfter, for en kritisk notifikation (standard: den sædvanlige eskalering)."
         },
         "resolve_when": {
           "name": "Løs når",

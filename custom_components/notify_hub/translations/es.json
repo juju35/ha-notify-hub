@@ -79,12 +79,14 @@
           "tts_restore": "Restaurar el volumen",
           "speakers": "Altavoces",
           "escalation_steps": "Pasos de escalado",
+          "escalation_policies": "Políticas de escalado",
           "on_call_calendar": "Calendario de guardia"
         },
         "data_description": {
           "burst_count": "Pasado este número de notificaciones de una fuente en la ventana, las siguientes se envían en un solo resumen (0: desactivado).",
           "speakers": "Una lista de speaker (media_player.… o assist_satellite.…) con una entidad presence opcional (el sensor de la sala): anuncia cuando su sala está ocupada o, sin presence, cuando hay alguien en casa.",
           "escalation_steps": "Una lista de pasos que sustituye el escalado del paso Reglas: after (minutos desde el paso anterior), people, channels (servicios notify), on_call (la persona nombrada en el calendario de guardia).",
+          "escalation_policies": "Escalados con nombre, cada uno con su lista de pasos (mismos campos que arriba). Elija uno con policy al enviar; sin él, se aplican los pasos de arriba.",
           "on_call_calendar": "El título de su evento actual nombra a la persona de guardia.",
           "tts_volume": "El volumen de los reproductores para un anuncio (vacío: el suyo).",
           "tts_restore": "Tras el anuncio, cada reproductor vuelve a su volumen."
@@ -95,7 +97,8 @@
       "invalid_sources": "Regla no válida: revise los campos, la prioridad, el icono (mdi:…) y el color (#rrggbb).",
       "invalid_capture_rules": "Regla de captura no válida: revise kind, action, delay_minutes y topic.",
       "invalid_speakers": "Altavoces no válidos: cada elemento necesita un speaker (media_player.… o assist_satellite.…).",
-      "invalid_steps": "Pasos de escalado no válidos: cada paso necesita after (minutos)."
+      "invalid_steps": "Pasos de escalado no válidos: cada paso necesita after (minutos).",
+      "invalid_policies": "Políticas de escalado no válidas: cada una necesita un nombre y al menos un paso con after (minutos)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Etiqueta",
           "description": "Una nueva notificación con la misma etiqueta sustituye a la anterior."
+        },
+        "policy": {
+          "name": "Política de escalado",
+          "description": "Escalado con nombre que se sigue mientras nadie confirme, para una notificación crítica (por defecto: el escalado habitual)."
         },
         "resolve_when": {
           "name": "Resolver cuando",

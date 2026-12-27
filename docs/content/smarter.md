@@ -113,6 +113,41 @@ on_call_calendar: calendar.on_call
 > [!EXAMPLE]
 > A leak at the holiday home: everyone concerned, then after 5 minutes everyone, then whoever is on call this week, then an SMS.
 
+## A different escalation per notification
+
+A server problem should wake only you, a water leak everyone. Name your escalations in **Configure → Extras**, each with its own steps:
+
+```yaml
+escalation_policies:
+  household:
+    - after: 2
+    - after: 5
+      channels: [notify.sms_gateway]
+  server:
+    - after: 5
+      people: [person.alex]
+```
+
+Then pick one with `policy` when you send a critical notification:
+
+```yaml
+action: notify_hub.send
+data:
+  title: "Server"
+  message: "The backup server does not answer"
+  priority: critical
+  people: person.alex
+  policy: server
+```
+
+Without `policy`, or with a name that doesn't exist, the usual escalation applies. The journal shows the policy followed and its next step.
+
+> [!WARNING]
+> The policy only covers what happens while nobody acknowledges. The **first alert** goes to `people`, or to everyone when you leave it out: to wake only Alex, give both `people` and `policy`.
+
+> [!EXAMPLE]
+> 03:10, the backup server stops: only Alex's phone rings, then again at 03:15. A leak the same night, with `policy: household`: everyone at once, again after 2 minutes, then an SMS 5 minutes later.
+
 ## For your automations
 
 - Events `notify_hub_acknowledged`, `notify_hub_snoozed`, `notify_hub_resolved`, `notify_hub_escalated` and `notify_hub_action`, also offered as **device triggers** of the Notify Hub device.

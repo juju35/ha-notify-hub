@@ -46,6 +46,8 @@ A critical notification nobody acknowledges:
 
 It stops as soon as someone taps **Acknowledge** — on the phone, on the card or in the panel — and the notification is then cleared on every phone.
 
+One kind of problem needs another escalation? Give it a name and pick it when sending: see [A different escalation per notification](smarter.md#a-different-escalation-per-notification).
+
 ## Changing the rules
 
 In the panel (or with the integration's **Configure** button): the **Rules** tab holds the quiet hours, the duplicate delay, the digest times and the away mode; the **Settings** tab holds the escalation delays, the SMS service and how many days the journal is kept.

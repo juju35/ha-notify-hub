@@ -54,7 +54,7 @@ Home Assistant integration that puts **one hub in front of all your notification
 - **Bursts summed up** — past 10 notifications of one source within 5 minutes, the next ones of that window are sent as one summary (never a critical one)
 - **Voice announcements** — critical notifications (or the priorities you choose) said on the speakers of the rooms where someone is (media players through a TTS engine, Assist satellites), at an announcement volume of your choice and back to each player's own volume afterwards; a player that can announce resumes what it played
 - **Per person** — their own quiet hours or a *do not disturb* entity (a phone's focus sensor) hold their alerts and infos; their language for the buttons, the digest and the `translations` given to send (else their profile's)
-- **Escalation in steps** — any number of steps (who, which channel, after how long), with an **on-call calendar** naming who to wake
+- **Escalation in steps** — any number of steps (who, which channel, after how long), with an **on-call calendar** naming who to wake; **named policies** to pick the escalation of each critical notification
 - **Statistics** — a panel tab with the notifications per day, per priority and per source, the acknowledgement rate and time, and the noisy sources to send to the digest in one click
 - **Inbox** — each person's received notifications, unread ones marked, in *My notifications* and on the card (`mine: true`); an administrator opens anyone's *My notifications* (**View as**) to set it up for them
 - **Migration assistant** — finds the automations and scripts that still send to a phone directly (`notify.mobile_app_…`) and rewrites the steps you tick to go through the hub, after a copy of the file
@@ -148,6 +148,7 @@ data:
 - **Buttons**: a critical notification shows *Acknowledge* first, then your buttons, then *Later* while there is room (three in all). Pressed, the action runs with the user who pressed it, the notification is cleared everywhere (a critical one acknowledged) and the journal keeps the answer; a `notify_hub_action` event is fired.
 - **Snapshots** are kept in `.storage/notify_hub_images/` — not under `www/` — and served at `/api/notify_hub/image/<id>.jpg` to signed-in users only (the Companion apps sign their requests themselves); they are deleted with their journal entry, the ones left behind (a notification lost before it was saved) at startup and every 6 hours, and the whole folder when the integration is removed. When the snapshot fails, the camera's live picture is used.
 - **Who may add buttons that run an action**: automations, scripts and administrators; a call made by a user who is not an administrator is refused (links, `uri`, are allowed to anyone).
+- **Escalation policy**: `policy: household` makes a critical notification follow that [named escalation](#escalation-policies) instead of the default one.
 - **Voice**: a notification sent to some `people` only is not said aloud, unless `speak: true`.
 - The extras are also read from `data` of `notify.notify_hub`.
 
@@ -209,10 +210,38 @@ escalation_steps:           # replaces the escalation of the Rules step when set
     channels: [notify.sms_gateway]   # …unless it only has channels: then only those
   - after: 10
     people: [person.alex]   # only these people
+escalation_policies:        # named escalations, picked with `policy` when sending
+  household:
+    - after: 2
+    - after: 5
+      channels: [notify.sms_gateway]
+  server:
+    - after: 5
+      people: [person.alex]
 on_call_calendar: calendar.on_call
 ```
 
 Announcements are never made during the quiet hours, unless critical. A media player that can announce (it pauses what it plays and resumes it afterwards) gets the sentence as an announcement; any other gets `tts.speak`. With `tts_volume` set, each player is set to it first and, unless `tts_restore` is off, put back to its own volume once the sentence is over — a player that cannot announce does not resume what it played. The volume is also in the **Routing** tab. A source is suggested for the digest in the **Statistics** tab when it sends 3 alerts and infos a day or more on average.
+
+#### Escalation policies
+
+Each policy has its own steps, with the same fields as `escalation_steps`. Pick one by its name when sending a critical notification:
+
+```yaml
+action: notify_hub.send
+data:
+  priority: critical
+  policy: server
+  people: person.alex       # the first alert
+  title: Server
+  message: The backup server does not answer
+```
+
+- A policy only says what happens while **nobody acknowledges**. The first alert still goes to `people` (everyone when left out): to wake only one person, give both `people` and `policy`.
+- Without `policy`, the default escalation applies: `escalation_steps` when set, else the two delays and the SMS service of the Rules step.
+- A name that does not exist uses the default escalation too, with a warning in the log. The other priorities ignore `policy`, as only critical notifications escalate.
+- A notification put off with *Later* starts its policy again from the first step when it comes back.
+- The panel's **Routing** tab lists the policies; the **Journal** shows the one a notification follows and its next step.
 
 ### Per person
 

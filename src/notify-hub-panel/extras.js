@@ -22,9 +22,21 @@ export var nhxRowEnd = (e, t, tone, label) => {
   return `<span class="tag t-${tone}">${nhpEsc(text)}</span>`;
 };
 
-// Under the message: when it comes back, who pressed what, the image.
-export var nhxRowSub = (e, t, when) => {
+// Who an escalation step goes to: the person on call, the people named, the channels; everyone when it says nothing.
+export var nhxStepWho = (panel, d, t, s) => {
+  var name = (id) => (d.people || []).find((p) => p.entity_id === id)?.name || id;
+  var who = [s.on_call ? `${t.on_call}${d.on_call ? ` (${d.on_call})` : ''}` : '', ...(s.people || []).map(name), ...(s.channels || []).map((c) => panel._channel(c))].filter(Boolean);
+  return who.join(', ') || t.policy_all;
+};
+
+// Under the message: the escalation policy it follows and its next step, when it comes back, who pressed what.
+export var nhxRowSub = (panel, d, e, t, when) => {
   var bits = [];
+  if (e.policy) {
+    bits.push(e.policy);
+    var step = d.options?.escalation_policies?.[e.policy]?.[e.stage || 0];
+    if (e.status === 'pending' && e.next && step) bits.push(nhpFill(t.policy_next, { who: nhxStepWho(panel, d, t, step), t: when(e.next) }));
+  }
   if (e.status === 'snoozed' && e.next) bits.push(nhpFill(t.back_at, { t: when(e.next) }));
   if (e.answer?.by) bits.push(nhpFill(t.answered_by, { b: e.answer.title, who: e.answer.by }));
   if (e.status === 'resolved' && e.replaced_by) bits.push(t.replaced);
@@ -151,17 +163,21 @@ export var nhxPersonTags = (p, t) => {
   return bits.map((b) => `<span class="chip static">${b}</span>`).join('');
 };
 
-// The escalation: the steps (and who is on call) when set, else the hub's two delays.
+// The escalation: with named policies, a line for the default one and one for each; else the steps (and who is on call)
+// when set, else nothing (the hub's two delays, see the Routing tab).
 export var nhxEscalation = (panel, d, t, opts) => {
   var steps = opts.escalation_steps || [];
+  var policies = Object.entries(opts.escalation_policies || {});
+  var chip = (s) => `<span class="chip static">${nhpEsc(nhxStepWho(panel, d, t, s))}</span>`;
+  if (policies.length) {
+    var [first, second] = opts.escalation_minutes || [5, 10];
+    var base = steps.length ? steps : [{ after: first }, ...(opts.sms_service ? [{ after: Math.max(second - first, 0), channels: [opts.sms_service] }] : [])];
+    var line = (name, hint, list) => `<div class="policy"><div class="pname"><span class="nm">${nhpEsc(name)}</span>${hint ? `<span class="muted">${nhpEsc(hint)}</span>` : ''}</div>
+      <div class="chips">${list.map((s, i) => `<span class="muted">${i ? '+' : ''}${nhpEsc(s.after)} ${nhpEsc(t.minutes)} →</span>${chip(s)}`).join('')}</div></div>`;
+    return `${line(t.policy_default, t.policy_default_hint, base)}${policies.map(([name, list]) => line(name, '', list)).join('')}<p class="muted wrapline">${nhpEsc(t.policy_help)}</p>`;
+  }
   if (!steps.length) return '';
-  var name = (id) => (d.people || []).find((p) => p.entity_id === id)?.name || id;
-  var chips = steps
-    .map((s) => {
-      var who = [s.on_call ? `${t.on_call}${d.on_call ? ` (${d.on_call})` : ''}` : '', ...(s.people || []).map(name), ...(s.channels || []).map((c) => panel._channel(c))].filter(Boolean);
-      return `<span class="muted">→ ${nhpEsc(s.after)} ${nhpEsc(t.minutes)} →</span><span class="chip static">${nhpEsc(who.join(', ') || t.f_all)}</span>`;
-    })
-    .join('');
+  var chips = steps.map((s) => `<span class="muted">→ ${nhpEsc(s.after)} ${nhpEsc(t.minutes)} →</span>${chip(s)}`).join('');
   return `<div class="chips"><span class="chip static">${nhpEsc(t.p_alert.split(' (')[0])}</span>${chips}</div><p class="muted wrapline">${nhpEsc(t.steps_help)}</p>`;
 };
 
@@ -204,6 +220,9 @@ export var NHX_STYLES = `
   .txt.withimg .thumb { grid-row: span 3; }
   .thumb { width: 44px; height: 33px; border-radius: 6px; object-fit: cover; background: var(--secondary-background-color, rgba(127,127,127,.1)); }
   .extra { font-size: 12px; color: color-mix(in srgb, var(--c) 75%, var(--primary-text-color)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .policy { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.12)); }
+  .policy + .policy { padding-top: 12px; }
+  .pname { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .bars { display: flex; align-items: stretch; gap: 6px; height: 150px; }
   .bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
   .sbar { flex: none; width: 100%; max-width: 34px; min-height: 2px; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--accent) 70%, transparent); }

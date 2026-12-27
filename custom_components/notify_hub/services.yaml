@@ -56,6 +56,10 @@ send:
       example: "washing_machine"
       selector:
         text:
+    policy:
+      example: "household"
+      selector:
+        text:
     resolve_when:
       example: '{"entity_id": "binary_sensor.garage_door", "state": "off"}'
       selector:

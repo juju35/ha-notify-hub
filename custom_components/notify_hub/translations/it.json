@@ -79,12 +79,14 @@
           "tts_restore": "Ripristina il volume",
           "speakers": "Altoparlanti",
           "escalation_steps": "Passi di escalation",
+          "escalation_policies": "Politiche di escalation",
           "on_call_calendar": "Calendario di reperibilità"
         },
         "data_description": {
           "burst_count": "Oltre questo numero di notifiche di una fonte nella finestra, le successive partono in un unico riepilogo (0: disattivato).",
           "speakers": "Un elenco di speaker (media_player.… o assist_satellite.…) con un'entità presence facoltativa (il sensore della stanza): annuncia quando la stanza è occupata o, senza presence, quando c'è qualcuno in casa.",
           "escalation_steps": "Un elenco di passi che sostituisce l'escalation del passo Regole: after (minuti dal passo precedente), people, channels (servizi notify), on_call (la persona nominata dal calendario di reperibilità).",
+          "escalation_policies": "Escalation con nome, ognuna con il proprio elenco di passi (stessi campi di sopra). Sceglierne una con policy all'invio; senza, valgono i passi di sopra.",
           "on_call_calendar": "Il titolo del suo evento in corso nomina la persona reperibile.",
           "tts_volume": "Il volume dei lettori per un annuncio (vuoto: il loro).",
           "tts_restore": "Dopo l'annuncio, ogni lettore torna al suo volume."
@@ -95,7 +97,8 @@
       "invalid_sources": "Regola non valida: controlla i campi, la priorità, l’icona (mdi:…) e il colore (#rrggbb).",
       "invalid_capture_rules": "Regola di cattura non valida: controlla kind, action, delay_minutes e topic.",
       "invalid_speakers": "Altoparlanti non validi: ogni voce richiede uno speaker (media_player.… o assist_satellite.…).",
-      "invalid_steps": "Passi di escalation non validi: ogni passo richiede after (minuti)."
+      "invalid_steps": "Passi di escalation non validi: ogni passo richiede after (minuti).",
+      "invalid_policies": "Politiche di escalation non valide: ognuna richiede un nome e almeno un passo con after (minuti)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Tag",
           "description": "Una nuova notifica con lo stesso tag sostituisce la precedente."
+        },
+        "policy": {
+          "name": "Politica di escalation",
+          "description": "Escalation con nome seguita finché nessuno conferma, per una notifica critica (predefinita: la solita escalation)."
         },
         "resolve_when": {
           "name": "Risolvi quando",

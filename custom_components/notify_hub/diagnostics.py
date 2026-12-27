@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_SOURCES
+from .const import CONF_ESCALATION_POLICIES, CONF_SOURCES
 from .hub import NotifyHub
 
 # The entities and services named after someone or their phone; the settings that hold free text.
@@ -46,8 +46,12 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry) -> dict
     ids = {p["name"]: p["entity_id"] for p in hub.people()}
     # The names the user gave to the sources
     named = {rule.get("name") for rule in (entry.options.get(CONF_SOURCES) or {}).values()}
+    options = dict(entry.options)
+    if policies := options.get(CONF_ESCALATION_POLICIES):
+        # Their names are free text too
+        options[CONF_ESCALATION_POLICIES] = {f"policy {n}": steps for n, steps in enumerate(policies.values(), 1)}
     diagnostics = {
-        "options": dict(entry.options),
+        "options": options,
         "counts": hub.counts(),
         "people": [
             {k: p[k] for k in ("entity_id", "home", "channels", "custom", "excluded", "presence")} for p in hub.people()

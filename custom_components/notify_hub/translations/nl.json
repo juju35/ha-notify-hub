@@ -79,12 +79,14 @@
           "tts_restore": "Volume terugzetten",
           "speakers": "Luidsprekers",
           "escalation_steps": "Escalatiestappen",
+          "escalation_policies": "Escalatiebeleid",
           "on_call_calendar": "Dienstkalender"
         },
         "data_description": {
           "burst_count": "Boven dit aantal meldingen van één bron binnen het venster gaan de volgende als één samenvatting (0: uit).",
           "speakers": "Een lijst van speaker (media_player.… of assist_satellite.…) met optionele presence-entiteit (de sensor van de kamer): kondigt aan als de kamer bezet is, of zonder presence als er iemand thuis is.",
           "escalation_steps": "Een lijst stappen die de escalatie van de stap Regels vervangt: after (minuten sinds de vorige stap), people, channels (notify-diensten), on_call (de persoon genoemd in de dienstkalender).",
+          "escalation_policies": "Escalaties met een naam, elk met een eigen lijst stappen (dezelfde velden als hierboven). Kies er een met policy bij het verzenden; zonder gelden de stappen hierboven.",
           "on_call_calendar": "De titel van de huidige afspraak noemt wie dienst heeft.",
           "tts_volume": "Het volume van de mediaspelers voor een aankondiging (leeg: hun eigen).",
           "tts_restore": "Na de aankondiging gaat elke speler terug naar zijn volume."
@@ -95,7 +97,8 @@
       "invalid_sources": "Ongeldige regel: controleer de velden, de prioriteit, het pictogram (mdi:…) en de kleur (#rrggbb).",
       "invalid_capture_rules": "Ongeldige opvangregel: controleer kind, action, delay_minutes en topic.",
       "invalid_speakers": "Ongeldige luidsprekers: elk item heeft een speaker nodig (media_player.… of assist_satellite.…).",
-      "invalid_steps": "Ongeldige escalatiestappen: elke stap heeft after (minuten) nodig."
+      "invalid_steps": "Ongeldige escalatiestappen: elke stap heeft after (minuten) nodig.",
+      "invalid_policies": "Ongeldig escalatiebeleid: elk heeft een naam en minstens één stap met after (minuten) nodig."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Tag",
           "description": "Een nieuwe melding met dezelfde tag vervangt de vorige."
+        },
+        "policy": {
+          "name": "Escalatiebeleid",
+          "description": "Escalatie met een naam die wordt gevolgd zolang niemand bevestigt, voor een kritieke melding (standaard: de gewone escalatie)."
         },
         "resolve_when": {
           "name": "Oplossen wanneer",

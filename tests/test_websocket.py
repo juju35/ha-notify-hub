@@ -166,6 +166,26 @@ async def test_options_flow_sources(hass: HomeAssistant, sent) -> None:
     assert entry.options["capture_rules"] == [{"domain": "hacs", "id": "restart_required_*", "action": "journal"}]
 
 
+async def test_options_flow_escalation_policies(hass: HomeAssistant, sent) -> None:
+    entry = await setup_hub(hass)
+    form = {"snooze_minutes": 30, "snooze_alerts": True, "burst_count": 10, "burst_minutes": 5, "tts_restore": True}
+
+    async def save(policies):
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "extras"})
+        return await hass.config_entries.options.async_configure(
+            flow["flow_id"], {**form, "escalation_policies": policies}
+        )
+
+    for wrong in ({"server": []}, {"server": [{"people": ["person.anne"]}]}, {"": [{"after": 5}]}):
+        assert (await save(wrong))["errors"] == {"escalation_policies": "invalid_policies"}
+    result = await save({"server": [{"after": 5, "people": ["person.anne"]}]})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["escalation_policies"] == {"server": [{"after": 5.0, "people": ["person.anne"]}]}
+    await save({})
+    assert "escalation_policies" not in entry.options
+
+
 async def test_single_instance(hass: HomeAssistant, sent) -> None:
     await setup_hub(hass)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
@@ -196,11 +216,12 @@ async def test_diagnostics_name_nobody(hass: HomeAssistant, sent) -> None:
         sms_service="notify.sms_anne",
         excluded_people=["person.ben"],
         sources={"door": {"name": "Anne's door", "people": ["person.anne"]}},
+        escalation_policies={"wake Anne": [{"after": 5, "people": ["person.anne"]}]},
     )
     await send(hass, message="Open", priority="alert", source="Door")
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     text = str(diagnostics).lower()
-    assert not [name for name in ("person.anne", "person.ben", "_anne", "anne's") if name in text]
+    assert not [name for name in ("person.anne", "person.ben", "_anne", "anne's", "wake") if name in text]
     alias = next(iter(diagnostics["options"]["people"]))
     assert diagnostics["options"]["sources"]["door"]["people"] == [alias]
     assert alias in [person["entity_id"] for person in diagnostics["people"]]

@@ -79,12 +79,14 @@
           "tts_restore": "Readu volumul",
           "speakers": "Difuzoare",
           "escalation_steps": "Pași de escaladare",
+          "escalation_policies": "Politici de escaladare",
           "on_call_calendar": "Calendar de gardă"
         },
         "data_description": {
           "burst_count": "Peste acest număr de notificări ale unei surse în fereastră, următoarele pleacă într-un singur rezumat (0: dezactivat).",
           "speakers": "O listă de speaker (media_player.… sau assist_satellite.…) cu o entitate presence opțională (senzorul camerei): anunță când camera e ocupată sau, fără presence, când e cineva acasă.",
           "escalation_steps": "O listă de pași care înlocuiește escaladarea din pasul Reguli: after (minute de la pasul anterior), people, channels (servicii notify), on_call (persoana numită în calendarul de gardă).",
+          "escalation_policies": "Escaladări cu nume, fiecare cu lista ei de pași (aceleași câmpuri ca mai sus). Alegeți una cu policy la trimitere; fără ea, se aplică pașii de mai sus.",
           "on_call_calendar": "Titlul evenimentului curent numește persoana de gardă.",
           "tts_volume": "Volumul playerelor pentru un anunț (gol: al lor).",
           "tts_restore": "După anunț, fiecare player revine la volumul său."
@@ -95,7 +97,8 @@
       "invalid_sources": "Regulă invalidă: verificați câmpurile, prioritatea, pictograma (mdi:…) și culoarea (#rrggbb).",
       "invalid_capture_rules": "Regulă de captură invalidă: verificați kind, action, delay_minutes și topic.",
       "invalid_speakers": "Difuzoare nevalide: fiecare element are nevoie de un speaker (media_player.… sau assist_satellite.…).",
-      "invalid_steps": "Pași de escaladare nevalizi: fiecare pas are nevoie de after (minute)."
+      "invalid_steps": "Pași de escaladare nevalizi: fiecare pas are nevoie de after (minute).",
+      "invalid_policies": "Politici de escaladare nevalide: fiecare are nevoie de un nume și de cel puțin un pas cu after (minute)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Etichetă",
           "description": "O notificare nouă cu aceeași etichetă o înlocuiește pe cea anterioară."
+        },
+        "policy": {
+          "name": "Politică de escaladare",
+          "description": "Escaladare cu nume urmată cât timp nimeni nu confirmă, pentru o notificare critică (implicit: escaladarea obișnuită)."
         },
         "resolve_when": {
           "name": "Rezolvă când",

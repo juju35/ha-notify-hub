@@ -14,7 +14,8 @@
   counted and sent as one summary when it ends (never a critical one);
 - voice announcements (`tts_engine`, `tts_priorities`, `speakers`): on the speakers of the rooms where someone is, at
   the announcement volume (`tts_volume`) and back to each player's own volume after (`tts_restore`);
-- escalation in steps (`escalation_steps`), with an on-call calendar;
+- escalation in steps (`escalation_steps`), with an on-call calendar, and named escalations (`escalation_policies`),
+  picked with `policy` for one critical notification;
 - per person, the alerts and infos held for their own quiet hours (`later`);
 - per person, the notifications their phone could not get while it was not connected (`offline`);
 - events for the automations and the hub device's triggers: acknowledged, snoozed, resolved, escalated, action;
@@ -42,6 +43,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_BURST_COUNT,
     CONF_BURST_MINUTES,
+    CONF_ESCALATION_POLICIES,
     CONF_ESCALATION_STEPS,
     CONF_ON_CALL_CALENDAR,
     CONF_SNOOZE_MINUTES,
@@ -124,6 +126,9 @@ STEP_SCHEMA = vol.Schema(
     }
 )
 STEPS_SCHEMA = vol.All(cv.ensure_list, [STEP_SCHEMA], vol.Length(max=10))
+POLICIES_SCHEMA = vol.All(
+    {vol.All(cv.string, vol.Length(min=1, max=50)): vol.All(STEPS_SCHEMA, vol.Length(min=1))}, vol.Length(max=20)
+)
 SPEAKERS_SCHEMA = vol.All(
     cv.ensure_list,
     [vol.Schema({vol.Required("speaker"): cv.entity_id, vol.Optional("presence"): vol.Any(None, cv.entity_id)})],
@@ -191,12 +196,14 @@ class HubFeatures:
         except (TypeError, ValueError):
             return DEFAULT_SNOOZE_MINUTES
 
-    def escalation_steps(self: NotifyHub) -> list[dict[str, Any]]:
-        steps = self.options.get(CONF_ESCALATION_STEPS) or []
-        return [s for s in steps if isinstance(s, dict)] if isinstance(steps, list) else []
+    def escalation_steps(self: NotifyHub, entry: dict[str, Any]) -> list[dict[str, Any]]:
+        """The steps this notification follows: its policy's, else (none, or removed since) the hub's; empty: the two
+        delays and the SMS service."""
+        policies = self.options.get(CONF_ESCALATION_POLICIES) or {}
+        return policies.get(entry.get("policy")) or self.options.get(CONF_ESCALATION_STEPS) or []
 
-    def first_escalation(self: NotifyHub) -> float:
-        steps = self.escalation_steps()
+    def first_escalation(self: NotifyHub, entry: dict[str, Any]) -> float:
+        steps = self.escalation_steps(entry)
         if steps:
             return float(steps[0].get("after") or 0)
         return self.escalation[0]
@@ -220,6 +227,7 @@ class HubFeatures:
         speak: bool | None,
         translations: dict[str, dict[str, str]] | None,
         summary: bool,
+        policy: str | None,
     ) -> None:
         buttons = []
         for button in (actions or [])[:MAX_ACTIONS]:
@@ -253,6 +261,12 @@ class HubFeatures:
             }
         if summary:
             entry["summary"] = True
+        # Only a critical notification escalates; a name that does not exist never stops it.
+        if policy and entry["priority"] == PRIORITY_CRITICAL:
+            if policy in (self.options.get(CONF_ESCALATION_POLICIES) or {}):
+                entry["policy"] = policy
+            else:
+                _LOGGER.warning("Notify Hub: no escalation policy named %s, the default escalation is used", policy)
 
     def localized(self: NotifyHub, entry: dict[str, Any], lang: str | None) -> tuple[str, str]:
         """(title, message) in `lang` when send was given a translation for it (exact code, then base language)."""
@@ -445,7 +459,7 @@ class HubFeatures:
             if critical and entry["status"] in (STATUS_DELIVERED, STATUS_OFFLINE):
                 entry["status"] = STATUS_PENDING
                 entry["stage"] = 0
-                entry["next"] = (now + timedelta(minutes=self.first_escalation())).isoformat()
+                entry["next"] = (now + timedelta(minutes=self.first_escalation(entry))).isoformat()
         return bool(due)
 
     # ── Buttons ─────────────────────────────────────────────────────────────
@@ -807,37 +821,30 @@ class HubFeatures:
             if e["status"] == STATUS_PENDING and e.get("next") and dt_util.parse_datetime(e["next"]) <= now
         ]
 
-    async def escalate_steps(self: NotifyHub, now: datetime) -> bool:
-        steps = self.escalation_steps()
-        changed = False
-        for entry in self.due_pending(now):
-            stage = int(entry.get("stage", 0))
-            changed = True
-            if stage >= len(steps):
-                entry.pop("next", None)
-                continue
-            step = steps[stage]
-            names = list(step.get("people") or [])
-            # Everyone, unless the step names people, the person on call, or only channels (an SMS step).
-            only_channels = bool(step.get("channels")) and not names and not step.get("on_call")
-            targets = [] if only_channels else self._targets(names or None, present_only=False)
-            if step.get("on_call") and (person := self.on_call()) and person in self._targets(None, present_only=False):
-                targets = (
-                    [person, *[p for p in targets if p["entity_id"] != person["entity_id"]]] if names else [person]
-                )
-            if targets:
-                await self._deliver(entry, targets, critical=True, chosen=True)
-            for channel in step.get("channels") or []:
-                if await self._call(str(channel), {**entry, "data": {}}, critical=False):
-                    entry.setdefault("channels_used", []).append(str(channel))
-            entry["status"] = STATUS_PENDING
-            entry["stage"] = stage + 1
-            if stage + 1 < len(steps):
-                entry["next"] = (now + timedelta(minutes=float(steps[stage + 1].get("after") or 0))).isoformat()
-            else:
-                entry.pop("next", None)
-            self.fire("escalated", entry, stage=stage + 1)
-        return changed
+    async def escalate_step(self: NotifyHub, entry: dict[str, Any], steps: list[dict[str, Any]], now: datetime) -> None:
+        stage = int(entry.get("stage", 0))
+        if stage >= len(steps):
+            entry.pop("next", None)
+            return
+        step = steps[stage]
+        names = list(step.get("people") or [])
+        # Everyone, unless the step names people, the person on call, or only channels (an SMS step).
+        only_channels = bool(step.get("channels")) and not names and not step.get("on_call")
+        targets = [] if only_channels else self._targets(names or None, present_only=False)
+        if step.get("on_call") and (person := self.on_call()) and person in self._targets(None, present_only=False):
+            targets = [person, *[p for p in targets if p["entity_id"] != person["entity_id"]]] if names else [person]
+        if targets:
+            await self._deliver(entry, targets, critical=True, chosen=True)
+        for channel in step.get("channels") or []:
+            if await self._call(str(channel), {**entry, "data": {}}, critical=False):
+                entry.setdefault("channels_used", []).append(str(channel))
+        entry["status"] = STATUS_PENDING
+        entry["stage"] = stage + 1
+        if stage + 1 < len(steps):
+            entry["next"] = (now + timedelta(minutes=float(steps[stage + 1].get("after") or 0))).isoformat()
+        else:
+            entry.pop("next", None)
+        self.fire("escalated", entry, stage=stage + 1)
 
     # ── Statistics ──────────────────────────────────────────────────────────
 

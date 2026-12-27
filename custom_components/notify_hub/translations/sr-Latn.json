@@ -79,12 +79,14 @@
           "tts_restore": "Vrati jačinu",
           "speakers": "Zvučnici",
           "escalation_steps": "Koraci eskalacije",
+          "escalation_policies": "Politike eskalacije",
           "on_call_calendar": "Kalendar dežurstva"
         },
         "data_description": {
           "burst_count": "Iznad ovog broja obaveštenja jednog izvora u prozoru, sledeća idu kao jedan pregled (0: isključeno).",
           "speakers": "Lista speaker (media_player.… ili assist_satellite.…) sa opcionim presence entitetom (senzor sobe): najavljuje kada je soba zauzeta, ili bez presence kada je neko kod kuće.",
           "escalation_steps": "Lista koraka umesto eskalacije iz koraka Pravila: after (minuti od prethodnog koraka), people, channels (notify usluge), on_call (osoba navedena u kalendaru dežurstva).",
+          "escalation_policies": "Imenovane eskalacije, svaka sa svojom listom koraka (ista polja kao gore). Izaberite jednu pomoću policy pri slanju; bez toga važe koraci iznad.",
           "on_call_calendar": "Naslov tekućeg događaja imenuje dežurnu osobu.",
           "tts_volume": "Jačina plejera za najavu (prazno: njihova).",
           "tts_restore": "Posle najave svaki plejer se vraća na svoju jačinu."
@@ -95,7 +97,8 @@
       "invalid_sources": "Nevažeće pravilo: proverite polja, prioritet, ikonicu (mdi:…) i boju (#rrggbb).",
       "invalid_capture_rules": "Nevažeće pravilo hvatanja: proverite kind, action, delay_minutes i topic.",
       "invalid_speakers": "Neispravni zvučnici: svaka stavka mora imati speaker (media_player.… ili assist_satellite.…).",
-      "invalid_steps": "Neispravni koraci eskalacije: svaki korak mora imati after (minuti)."
+      "invalid_steps": "Neispravni koraci eskalacije: svaki korak mora imati after (minuti).",
+      "invalid_policies": "Neispravne politike eskalacije: svaka mora imati naziv i bar jedan korak sa after (minuti)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Oznaka",
           "description": "Novo obaveštenje sa istom oznakom zamenjuje prethodno."
+        },
+        "policy": {
+          "name": "Politika eskalacije",
+          "description": "Imenovana eskalacija koja se prati dok niko ne potvrdi, za kritično obaveštenje (podrazumevano: uobičajena eskalacija)."
         },
         "resolve_when": {
           "name": "Reši kada",

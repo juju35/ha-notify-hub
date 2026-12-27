@@ -79,12 +79,14 @@
           "tts_restore": "Vrátit hlasitost",
           "speakers": "Reproduktory",
           "escalation_steps": "Kroky eskalace",
+          "escalation_policies": "Politiky eskalace",
           "on_call_calendar": "Kalendář pohotovosti"
         },
         "data_description": {
           "burst_count": "Nad tento počet oznámení jednoho zdroje v okně jdou další jako jedno shrnutí (0: vypnuto).",
           "speakers": "Seznam speaker (media_player.… nebo assist_satellite.…) s volitelnou entitou presence (senzor místnosti): oznamuje, když je místnost obsazená, bez presence, když je někdo doma.",
           "escalation_steps": "Seznam kroků místo eskalace z kroku Pravidla: after (minuty od předchozího kroku), people, channels (služby notify), on_call (osoba z kalendáře pohotovosti).",
+          "escalation_policies": "Pojmenované eskalace, každá s vlastním seznamem kroků (stejná pole jako výše). Při odesílání vyberte jednu pomocí policy; bez ní platí kroky výše.",
           "on_call_calendar": "Název aktuální události uvádí osobu v pohotovosti.",
           "tts_volume": "Hlasitost přehrávačů pro oznámení (prázdné: jejich vlastní).",
           "tts_restore": "Po oznámení se každý přehrávač vrátí na svou hlasitost."
@@ -95,7 +97,8 @@
       "invalid_sources": "Neplatné pravidlo: zkontrolujte pole, prioritu, ikonu (mdi:…) a barvu (#rrggbb).",
       "invalid_capture_rules": "Neplatné pravidlo zachytávání: zkontrolujte kind, action, delay_minutes a topic.",
       "invalid_speakers": "Neplatné reproduktory: každá položka potřebuje speaker (media_player.… nebo assist_satellite.…).",
-      "invalid_steps": "Neplatné kroky eskalace: každý krok potřebuje after (minuty)."
+      "invalid_steps": "Neplatné kroky eskalace: každý krok potřebuje after (minuty).",
+      "invalid_policies": "Neplatné politiky eskalace: každá potřebuje název a alespoň jeden krok s after (minuty)."
     }
   },
   "entity": {
@@ -174,6 +177,10 @@
         "tag": {
           "name": "Štítek",
           "description": "Nové oznámení se stejným štítkem nahradí předchozí."
+        },
+        "policy": {
+          "name": "Politika eskalace",
+          "description": "Pojmenovaná eskalace, která platí, dokud nikdo nepotvrdí, pro kritické oznámení (výchozí: běžná eskalace)."
         },
         "resolve_when": {
           "name": "Vyřešit, když",

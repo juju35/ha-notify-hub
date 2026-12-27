@@ -34,6 +34,7 @@ data:
 | `actions` | Up to three buttons: an action to run or a link (see [Reminders, buttons and more](smarter.md)) |
 | `camera` / `image` | A camera snapshot taken now, or a picture, shown in the notification |
 | `tag` | A new notification with the same tag replaces this one |
+| `policy` | The named escalation a critical notification follows (see [Reminders, buttons and more](smarter.md#a-different-escalation-per-notification)) |
 | `resolve_when` | An entity and a state: once true, the notification clears itself |
 | `speak` | Say it aloud on the speakers (`true`), or never (`false`) |
 | `translations` | The title and message in other languages, for each person's language |
@@ -72,7 +73,7 @@ data:
     topic: battery_kitchen
 ```
 
-The extras above (`actions`, `camera`, `tag`, `resolve_when`…) can go in this `data` too.
+The extras above (`actions`, `camera`, `tag`, `policy`, `resolve_when`…) can go in this `data` too.
 
 When the alert is over, the sender can take its notification back the way it would on a phone: `message: clear_notification` with the notification's `tag`. Nothing is sent; the open notifications with that tag are resolved (off the phones, no more reminders).
 

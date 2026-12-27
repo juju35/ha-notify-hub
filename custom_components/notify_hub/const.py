@@ -7,7 +7,7 @@ from typing import Final
 
 DOMAIN: Final = "notify_hub"
 TITLE: Final = "Notify Hub"
-VERSION: Final = "1.8.0"
+VERSION: Final = "1.9.0"
 
 # Priorities, from the most to the least urgent.
 PRIORITY_CRITICAL: Final = "critical"
@@ -102,6 +102,8 @@ CONF_DND: Final = "dnd"
 # (the person named by the current event of `on_call_calendar`)}.
 CONF_ESCALATION_STEPS: Final = "escalation_steps"
 CONF_ON_CALL_CALENDAR: Final = "on_call_calendar"
+# Named escalations, {name: steps as above}: a critical notification sent with that `policy` follows its steps.
+CONF_ESCALATION_POLICIES: Final = "escalation_policies"
 # {person: language}: the language of what the hub writes for them (buttons, digest, translations given to send),
 # else their Home Assistant profile's, else the server's.
 CONF_LANGUAGES: Final = "languages"
@@ -162,6 +164,7 @@ ATTR_ACTIONS: Final = "actions"
 ATTR_IMAGE: Final = "image"
 ATTR_CAMERA: Final = "camera"
 ATTR_TAG: Final = "tag"
+ATTR_POLICY: Final = "policy"
 ATTR_RESOLVE_WHEN: Final = "resolve_when"
 ATTR_SPEAK: Final = "speak"
 ATTR_TRANSLATIONS: Final = "translations"
