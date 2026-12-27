@@ -8,7 +8,7 @@
 - On a phone, the journal's buttons go under the text, which gets the whole width.
 
 ### Fixes
-- A critical notification acknowledged, snoozed or resolved while the hub was sending another one, or sending it again, no longer comes back on the phones as *To acknowledge*.
+- A critical notification acknowledged, snoozed or resolved while the hub is still sending it (the first alert included) or another one stays so: it no longer comes back on the phones as *To acknowledge*, nor escalates.
 - The Routing tab, the README and the user guide give the right delay of the SMS: it counts from the first alert, so 5 min after the second one by default, not 10.
 
 ## 1.8.0 - 2026-12-25

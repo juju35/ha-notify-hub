@@ -593,12 +593,16 @@ class NotifyHub(HubFeatures):
 
     async def _send_critical(self, entry: dict[str, Any], people: list[str] | None) -> None:
         targets = self._targets(people, present_only=False)
-        await self._deliver(entry, targets, critical=True)
+        # In the journal before it goes out: the first person reached can acknowledge it while the others are sent to.
+        entry["status"] = STATUS_PENDING
+        self.journal.insert(0, entry)
+        status = await self.send_pending(entry, targets)
         # Nobody reached because the phones are not connected: the escalation (the SMS) matters all the more.
-        if entry["status"] in (STATUS_DELIVERED, STATUS_OFFLINE):
-            entry["status"] = STATUS_PENDING
+        if status in (STATUS_DELIVERED, STATUS_OFFLINE):
             entry["stage"] = 0
             entry["next"] = (dt_util.utcnow() + timedelta(minutes=self.first_escalation(entry))).isoformat()
+        elif status:
+            entry["status"] = status
 
     async def _deliver(
         self, entry: dict[str, Any], targets: list[dict[str, Any]], *, critical: bool = False, chosen: bool = False
@@ -748,7 +752,8 @@ class NotifyHub(HubFeatures):
         return data
 
     def _record(self, entry: dict[str, Any]) -> None:
-        self.journal.insert(0, entry)
+        if not any(e is entry for e in self.journal):  # a critical one is there already
+            self.journal.insert(0, entry)
         self.forget_images(self.journal[MAX_JOURNAL:])
         del self.journal[MAX_JOURNAL:]
         self.hass.bus.async_fire(EVENT_SENT, {k: v for k, v in entry.items() if k != "data"})
@@ -917,21 +922,23 @@ class NotifyHub(HubFeatures):
                 await self._escalate_twice(entry, now)
         return bool(due)
 
-    async def send_again(
+    async def send_pending(
         self, entry: dict[str, Any], targets: list[dict[str, Any]], *, chosen: bool = False
     ) -> str | None:
-        """Send a pending critical notification again: the delivery's status, None when it was acknowledged, snoozed
-        or resolved meanwhile (it stays so, and leaves the phones it just reached)."""
+        """Send a pending critical notification, or send it again: the delivery's status, None when it was
+        acknowledged, snoozed or resolved meanwhile (it stays so, and leaves the phones it just reached)."""
         sent = dict(entry)
         await self._deliver(sent, targets, critical=True, chosen=chosen)
-        for key in ("people", "people_ids", "offline"):
+        for key in ("people", "people_ids", "offline", "spoken"):
             if key in sent:
                 entry[key] = sent[key]
             else:
                 entry.pop(key, None)
         if entry["status"] == STATUS_PENDING:
             return sent["status"]
-        await self._clear(entry)
+        # Replaced by a newer one with its tag: that one stays on the phones.
+        if not entry.get("replaced_by"):
+            await self._clear(entry)
         return None
 
     async def _escalate_twice(self, entry: dict[str, Any], now: datetime) -> None:
@@ -940,7 +947,7 @@ class NotifyHub(HubFeatures):
         stage = int(entry.get("stage", 0)) + 1
         entry["stage"] = stage
         if stage == 1:
-            if await self.send_again(entry, self._targets(None, present_only=False)) is None:
+            if await self.send_pending(entry, self._targets(None, present_only=False)) is None:
                 return
             entry["next"] = (now + timedelta(minutes=max(second - first, 0))).isoformat()
         else:

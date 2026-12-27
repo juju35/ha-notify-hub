@@ -3,6 +3,7 @@ in steps, languages, events, statistics, inbox, away mode switch and device trig
 
 from __future__ import annotations
 
+import asyncio
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -302,6 +303,61 @@ async def test_acknowledged_while_escalating(hass: HomeAssistant, sent, freezer,
     assert received.count("Leak") == (during == "Leak") and received[-1] != "Leak"
     await tick(hass, freezer, 6)
     assert entry["status"] == "acknowledged" and [d["message"] for d in to(sent, SMS)] == (["Smoke"] if options else [])
+
+
+async def test_acknowledged_during_the_first_alert(hass: HomeAssistant, sent, freezer) -> None:
+    """The first person acknowledges while the next one is sent to: no escalation, off every phone."""
+    people(hass)
+    await setup_hub(hass, **{"sms_service": SMS})
+    received: list[str] = []
+
+    async def anne(call: ServiceCall) -> None:
+        if call.data["message"] == "Leak":
+            action = call.data["data"]["actions"][0]["action"]
+            hass.bus.async_fire(EVENT_ACTION, {"action": action})
+            await asyncio.sleep(0)
+
+    async def ben(call: ServiceCall) -> None:
+        received.append(call.data["message"])
+
+    hass.services.async_register("notify", "mobile_app_anne_phone", anne)
+    hass.services.async_register("notify", "mobile_app_ben_phone", ben)
+    events = async_capture_events(hass, f"{DOMAIN}_notification")
+    await send(hass, message="Leak", priority="critical", tag="leak")
+    await hass.async_block_till_done()
+    journal = hub_of(hass).journal
+    assert len(journal) == len(events) == 1 and journal[0]["status"] == "acknowledged"
+    assert received[-1] == "clear_notification"
+    await tick(hass, freezer, 6)
+    await tick(hass, freezer, 6)
+    assert received.count("Leak") <= 1 and not to(sent, SMS)
+
+
+async def test_critical_replaced_by_its_tag(hass: HomeAssistant, sent) -> None:
+    """A critical one replaces the previous one with its tag, not itself."""
+    people(hass)
+    await setup_hub(hass)
+    await send(hass, message="Leak 1", priority="critical", tag="leak")
+    await send(hass, message="Leak 2", priority="critical", tag="leak")
+    assert [(e["message"], e["status"]) for e in hub_of(hass).journal] == [
+        ("Leak 2", "pending"),
+        ("Leak 1", "resolved"),
+    ]
+
+
+async def test_critical_said_aloud_once(hass: HomeAssistant, sent, freezer) -> None:
+    people(hass)
+    spoken = record(hass, "assist_satellite", "announce")
+    await setup_hub(hass, **{CONF_SPEAKERS: [{"speaker": "assist_satellite.hall"}]})
+    await send(hass, message="Leak", priority="critical")
+    await tick(hass, freezer, 5.5)
+    assert len(spoken) == 1
+
+
+async def test_critical_without_anyone(hass: HomeAssistant, sent) -> None:
+    await setup_hub(hass)
+    result = await send(hass, message="Leak", priority="critical")
+    assert result["status"] == "nobody" and [e["status"] for e in hub_of(hass).journal] == ["nobody"]
 
 
 async def test_acknowledged_while_coming_back(hass: HomeAssistant, sent, freezer) -> None:

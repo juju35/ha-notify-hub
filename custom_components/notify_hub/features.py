@@ -337,7 +337,7 @@ class HubFeatures:
         """The previous open notifications with this tag are replaced: resolved, out of the digest and of the
         escalation (the phones already show the new one in their place)."""
         for past in self.journal:
-            if past.get("tag") == entry["tag"] and past["status"] in OPEN_STATUSES:
+            if past is not entry and past.get("tag") == entry["tag"] and past["status"] in OPEN_STATUSES:
                 past["status"] = STATUS_RESOLVED
                 past["replaced_by"] = entry["id"]
                 past.pop("next", None)
@@ -462,7 +462,7 @@ class HubFeatures:
                 await self._deliver(entry, targets, chosen=True)
                 continue
             entry["status"] = STATUS_PENDING
-            status = await self.send_again(entry, targets, chosen=True)
+            status = await self.send_pending(entry, targets, chosen=True)
             if status in (STATUS_DELIVERED, STATUS_OFFLINE):
                 entry["stage"] = 0
                 entry["next"] = (now + timedelta(minutes=self.first_escalation(entry))).isoformat()
@@ -841,7 +841,7 @@ class HubFeatures:
         targets = [] if only_channels else self._targets(names or None, present_only=False)
         if step.get("on_call") and (person := self.on_call()) and person in self._targets(None, present_only=False):
             targets = [person, *[p for p in targets if p["entity_id"] != person["entity_id"]]] if names else [person]
-        if targets and await self.send_again(entry, targets, chosen=True) is None:
+        if targets and await self.send_pending(entry, targets, chosen=True) is None:
             return
         for channel in step.get("channels") or []:
             if entry["status"] != STATUS_PENDING:
