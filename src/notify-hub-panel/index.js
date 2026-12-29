@@ -9,4 +9,5 @@ import "./fold.js";
 import "./phone.js";
 import "./extras.js";
 import "./migrate.js";
+import "./keep-drawn.js";
 import "./panel.js";
