@@ -6,6 +6,7 @@
 - test/charter.test.mjs: no filled button in the card and the panel (ha-* charter).
 - test/scenes.test.mjs: the header's scenes, one per tab, and what they show of the state.
 - test/policies.test.mjs: the escalation policies in the Routing tab and the journal.
+- test/journal-redraw.test.mjs: a notification that comes in keeps the rows of the journal (in Chrome).
 """
 
 import shutil
@@ -28,6 +29,7 @@ def test_frontend_node_tests() -> None:
             "test/charter.test.mjs",
             "test/scenes.test.mjs",
             "test/policies.test.mjs",
+            "test/journal-redraw.test.mjs",
         ],
         cwd=ROOT,
         capture_output=True,

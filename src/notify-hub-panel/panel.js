@@ -1,6 +1,7 @@
 // ── End of the folded top bar ──
 import { NHP_SCENE_CSS, nhpScene } from "./scenes.js";
 import { NHP_FILTERS, NHP_TABS, NHP_TONES, NHP_USER_TABS, NOTIFY_HUB_PANEL_VERSION, nhpAvatar, nhpEsc, nhpFill, nhpIcon } from "./base.js";
+import { nhpPatchHtml } from "./keep-drawn.js";
 import { notifyHubPanelFold } from "./fold.js";
 import { NOTIFY_HUB_PHONE_CSS, notifyHubPanelPhoneWatch } from "./phone.js";
 import { NHM_STYLES, nhmMigration, nhmViewAs } from "./migrate.js";
@@ -212,12 +213,15 @@ export class NotifyHubPanel extends HTMLElement {
   }
 
   // Rewrites one part of the page only when its markup changed.
-  _set(selector, html) {
-    if (this._parts.get(selector) === html) return;
+  // `keep`: only what shows something else is written (keep-drawn.js).
+  _set(selector, html, keep = false) {
+    var was = this._parts.get(selector);
+    if (was === html) return;
     var el = this.shadowRoot.querySelector(selector);
     if (!el) return;
     this._parts.set(selector, html);
-    el.innerHTML = html;
+    if (keep && was) nhpPatchHtml(el, was, html);
+    else el.innerHTML = html;
   }
 
   // The Save buttons follow the draft without redrawing the form (which would drop the focus of the next field).
@@ -544,7 +548,8 @@ export class NotifyHubPanel extends HTMLElement {
     var active = this.shadowRoot.activeElement;
     var editing = Object.keys(this._draft).length > 0 || (active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName) && active.closest('.wrap'));
     var form = this._tab === 'rules' || this._tab === 'settings' || (this._tab === 'sources' && this._srcEdit);
-    if (!(fromLoad && editing && form)) this._set('.wrap', body);
+    // A notification comes in: the rows of the journal already there stay, with their pictures and the focus
+    if (!(fromLoad && editing && form)) this._set('.wrap', body, fromLoad && this._tab === 'journal');
     var toast = this.shadowRoot.querySelector('.toast');
     toast.textContent = this._toast || '';
     toast.hidden = !this._toast;
