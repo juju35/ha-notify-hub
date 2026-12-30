@@ -100,6 +100,7 @@ This is a **standalone integration** (its own integration, with its own card) â€
 - A notification that comes in patches the journal in place (`keep-drawn.js`), from the markup drawn before.
 - The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
   installed release by hand means removing its `.gz` too.
+- The release minifies the frontend with `scripts/minify.mjs` (esbuild) before the zip; sources, tests and screenshots keep the readable files.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
