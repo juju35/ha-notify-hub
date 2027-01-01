@@ -380,6 +380,7 @@ Every option is in the visual editor.
 | `rows` | `4` | Latest notifications shown (1–8) |
 | `mine` | `false` | Only what the person linked to the user received, the unread ones marked |
 | `illustration_theme` | `auto` | Header illustration: `auto` (follows the theme), `day` or `night` |
+| `animations` | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `entity` | found | The hub's *Critical to acknowledge* sensor (found by itself) |
 | `language` | Home Assistant's | Force another language |
 
