@@ -2,6 +2,9 @@
 
 ## 1.9.3 - 2027-01-01
 
+### Features
+- **`animations: false`**: stops everything that moves in one card, its animations and its transitions, and keeps its states and its buttons. In YAML and in the visual editor, for the card. Nothing changes without it, and the reduced motion setting of the system still stops them everywhere.
+
 ### Fixes
 - **Integration icon**: it comes in the two sizes Home Assistant expects, 256 px and 512 px for the high-density screens.
 

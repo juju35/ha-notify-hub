@@ -15,7 +15,7 @@ import { NH_CARD_I18N } from "./i18n/nh-card-i18n.js";
 export var NOTIFY_HUB_CARD_VERSION = '1.9.3';
 
 
-export var NH_DEFAULTS = { rows: 4, illustration_theme: 'auto', mine: false };
+export var NH_DEFAULTS = { rows: 4, illustration_theme: 'auto', animations: true, mine: false };
 // The tone of each status: the dot, the line under the message and the header.
 export var NH_TONES = {
   snoozed: 'info',
@@ -455,6 +455,7 @@ export class NotifyHubCardEditor extends HTMLElement {
         name: 'illustration_theme',
         selector: { select: { mode: 'dropdown', options: ['auto', 'day', 'night'].map((v) => ({ value: v, label: t[`it_${v}`] })) } },
       },
+      { name: 'animations', selector: { boolean: {} } },
       {
         name: 'language',
         selector: { select: { mode: 'dropdown', options: Object.keys(NH_CARD_I18N).map((l) => ({ value: l, label: l })) } },
