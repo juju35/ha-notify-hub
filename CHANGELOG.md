@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.3 - 2027-01-01
+
+### Fixes
+- **Integration icon**: it comes in the two sizes Home Assistant expects, 256 px and 512 px for the high-density screens.
+
 ## 1.9.2 - 2026-12-30
 
 ### Performance
